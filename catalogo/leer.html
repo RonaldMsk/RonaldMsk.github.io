@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Catálogo</title></head>
+<body style="font-family:sans-serif;margin:24px">
+<h1>Catálogo</h1><p id="estado">Empezando... no cierres esta pestaña.</p><pre id="detalle"></pre>
+<div id="lector" style="position:fixed;left:0;top:0;opacity:.01;pointer-events:none"></div>
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script src="canciones.js"></script>
+<script>
+// Sin parámetros: rehace el catálogo. Con ?ampliar=150: revisa 150 cuentas nuevas y solo suma canciones.
+const VISITAS_MINIMAS = 1000;
+const A_LA_VEZ = 4;      // subirlo hace que SoundCloud limite la red por un rato
+const PAUSA = 500;       // milisegundos entre lecturas
+const VACIAS_SEGUIDAS = 10; // tantas respuestas vacías seguidas significan que ya nos limitó
+const cuantas = Number(new URLSearchParams(location.search).get('ampliar')) || 0;
+
+const limpiar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim();
+const sinEmojis = t => String(t || '').replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/gu, '').replace(/ +/g, ' ').trim();
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+const cuentaDe = c => c[5].split('/')[0];
+
+// Completa (ni fragmento ni bloqueada), de 1 a 15 minutos y con suficientes visitas
+const sirve = c => c.title && c.id && c.duration > 60000 && c.duration < 900000 && /^https:\/\/soundcloud\.com\//.test(c.permalink_url || '')
+    && c.playback_count >= VISITAS_MINIMAS && !['SNIP', 'BLOCK'].includes(c.policy) && !(c.full_duration - c.duration > 2000) && !/type beat/i.test(c.title);
+// Las cuentas sueltas traen de todo: aquí se descarta lo que no son canciones
+const RUIDO = /\b(karaoke|secuencia|pista|instrumental|beat|ambient|techno|premiere|podcast|jingle|promo|spot|entrevista|programa|ensayo|intro|outro|mix|mixes|megamix|set|sesion|radio|bpm|tutorial|prueba|audiobook)\b/;
+const esCancion = c => c.duration < 480000 && !RUIDO.test(limpiar(c.title)) && !RUIDO.test(limpiar(c.genre)) && !/[\u0370-\u1fff\u2e80-\ud7ff]/.test(c.title);
+// Etiqueta de SoundCloud -> género de la página. Si no dice nada claro, se usa el género de la cuenta
+const ETIQUETAS = [['bachata', /bachata/], ['vallenato', /vallenato/], ['merengue', /^merengue|mambo/], ['salsa', /salsa/], ['cumbia', /cumbia|sonider|chicha/],
+    ['regueton', /reg+a?eton|dembow|perreo|urbano/], ['trap', /^trap|trap latino/], ['cristiana', /cristian|worship|gospel|alabanza/],
+    ['corridos', /corrido|norten|ranchera|mariachi|regional mexic/], ['baladas', /balad|romantic|bolero/], ['electronica', /house|electro|edm|trance/]];
+const generoDe = (c, deLaCuenta) => ETIQUETAS.find(([, regla]) => regla.test(limpiar(c.genre)))?.[0] || deLaCuenta;
+
+function leer(perfil) {
+    return new Promise(resolver => {
+        const marco = document.createElement('iframe');
+        marco.src = 'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: 'https://soundcloud.com/' + perfil });
+        document.getElementById('lector').append(marco);
+        const w = SC.Widget(marco), esLista = perfil.includes('/sets/');
+        let todas = [], antes = -1, iguales = 0;
+        const fin = () => { clearTimeout(limite); marco.remove(); resolver(todas); };
+        const limite = setTimeout(fin, 45000);
+        // Las canciones llegan por partes: se espera a que dejen de aumentar
+        const mirar = () => w.getSounds(s => {
+            todas = s || [];
+            const listas = todas.filter(c => c.title).length;
+            iguales = listas === antes ? iguales + 1 : 0;
+            antes = listas;
+            const llena = listas > 0 && listas === todas.length;
+            if (iguales >= (llena ? (esLista ? 0 : 4) : 10)) fin(); else setTimeout(mirar, 300);
+        });
+        w.bind(SC.Widget.Events.READY, mirar);
+    });
+}
+
+const decir = t => { document.getElementById('estado').textContent = t; window.RESULTADO = { texto: t }; };
+
+(async () => {
+    const pedir = async archivo => (await fetch(archivo)).json();
+    const listas = await pedir('listas.json'), cuentas = new Set(await pedir('cuentas.json')), revisadas = new Set(await pedir('revisadas.json'));
+    const generos = Object.keys(listas), previas = window.CATALOGO?.canciones || [], generosPrevios = window.CATALOGO?.generos || [];
+    const conocidas = new Map(previas.map(c => [c[4], c]));
+
+    let pendientes;
+    if (cuantas) {
+        const porCuenta = new Map(); // cuenta -> { género: canciones }
+        for (const c of previas) {
+            const g = porCuenta.get(cuentaDe(c)) || {};
+            c[3].forEach(x => { g[generosPrevios[x]] = (g[generosPrevios[x]] || 0) + 1; });
+            porCuenta.set(cuentaDe(c), g);
+        }
+        const total = g => Object.values(g).reduce((a, b) => a + b, 0);
+        pendientes = [...porCuenta].filter(([cuenta]) => !revisadas.has(cuenta)).sort((a, b) => total(b[1]) - total(a[1])).slice(0, cuantas)
+            .map(([perfil, g]) => ({ perfil, cuenta: true, genero: Object.entries(g).sort((a, b) => b[1] - a[1])[0][0] }));
+    } else {
+        pendientes = generos.flatMap(genero => listas[genero].map(perfil => ({ perfil, genero })));
+        cuentas.forEach(perfil => pendientes.push({ perfil, cuenta: true }));
+    }
+
+    const total = pendientes.length, detalle = [], leidas = [];
+    let vacias = 0;
+    await Promise.all(Array.from({ length: A_LA_VEZ }, async () => {
+        while (pendientes.length && vacias < VACIAS_SEGUIDAS) {
+            const p = pendientes.shift(), sonidos = await leer(p.perfil);
+            vacias = sonidos.length ? 0 : vacias + 1;
+            const buenas = sonidos.filter(sirve);
+            if (sonidos.length) leidas.push({ ...p, buenas });
+            detalle.unshift(`${buenas.length}/${sonidos.length} ${p.perfil}`);
+            decir(`Leídas: ${detalle.length} de ${total}`);
+            document.getElementById('detalle').textContent = detalle.join('\n');
+            await esperar(PAUSA);
+        }
+    }));
+    const limitados = vacias >= VACIAS_SEGUIDAS;
+    if (limitados && !cuantas) return decir('SoundCloud nos limitó por ahora. No se cambió nada: espera unas horas y vuelve a intentarlo.');
+
+    const canciones = new Map(cuantas ? conocidas : []), visitas = new Map();
+    for (const { perfil, cuenta, genero, buenas } of leidas) {
+        if (cuantas) revisadas.add(perfil);
+        for (const c of buenas) {
+            const previa = conocidas.get(c.id);
+            let suyos;
+            if (!cuenta) suyos = [genero];
+            else if (previa) suyos = previa[3].map(g => generosPrevios[g]);
+            else if (cuantas && esCancion(c)) suyos = [generoDe(c, genero)];
+            else continue;
+            if (cuenta && !previa) cuentas.add(perfil);
+            visitas.set(c.id, c.playback_count);
+            const nums = suyos.map(g => generos.indexOf(g)).filter(g => g >= 0);
+            if (canciones.has(c.id)) { const g = canciones.get(c.id)[3]; nums.forEach(x => g.includes(x) || g.push(x)); continue; }
+            canciones.set(c.id, [sinEmojis(c.title) || c.title, sinEmojis(c.user?.username), Math.round(c.duration / 1000), nums, c.id,
+                c.permalink_url.replace('https://soundcloud.com/', '').split('?')[0],
+                String(c.artwork_url || c.user?.avatar_url || '').replace('https://i1.sndcdn.com/', '').replace(/-large\..*$/, '')]);
+        }
+    }
+    // De más a menos escuchadas. Al ampliar, las nuevas van al final hasta la próxima actualización completa
+    const orden = cuantas ? [...canciones.values()] : [...canciones.values()].sort((a, b) => visitas.get(b[4]) - visitas.get(a[4]));
+    const r = await fetch('guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        catalogo: { fecha: new Date().toISOString().slice(0, 10), generos, canciones: orden }, cuentas: [...cuentas].sort(), revisadas: [...revisadas].sort() }) });
+    decir(await r.text() + (limitados ? ' SoundCloud nos limitó antes de terminar: espera unas horas para seguir.' : ''));
+})();
+</script></body></html>

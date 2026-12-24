@@ -93,13 +93,14 @@
         /* PAÍS Y GÉNEROS */
         .filtros { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
         .filtros .form-select { width: auto; background-color: var(--panel); border-color: var(--linea); color: var(--texto); font-weight: 600; font-size: .88rem; }
-        #generos { display: flex; flex-wrap: wrap; gap: 8px; }
+        .fila-chips { display: flex; flex-wrap: wrap; gap: 8px; }
         .chip { flex: none; padding: 7px 14px; background: rgba(0, 0, 0, .35); border: 1px solid var(--linea); border-radius: 20px; color: var(--texto); font-size: .85rem; font-weight: 600; white-space: nowrap; }
         .chip:hover { border-color: var(--suave); }
         .chip[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #08130c; }
 
         /* CANCIONES */
         #gridCanciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 20px; align-items: start; }
+        #gridCanciones .separador { grid-column: 1 / -1; margin: 12px 0 0; font-size: 1.05rem; font-weight: 700; }
         #gridCanciones .estado { grid-column: 1 / -1; padding: 40px 0; text-align: center; }
         .cancion {
             display: block; width: 100%; padding: 12px;
@@ -172,7 +173,7 @@
             #navListas { flex-direction: row; max-height: none; overflow-x: auto; margin-bottom: 12px; padding-bottom: 12px; }
             .item-lista { max-width: 200px; background: rgba(0, 0, 0, .2); }
             #cancionesLista { max-height: 220px; min-height: 0; }
-            #generos { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 6px; }
+            .fila-chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 6px; }
             .volumen { display: none; }
             .player-acciones { gap: 0; }
             .cabecera { padding: 12px 16px; }
@@ -356,19 +357,23 @@
             <button type="button" class="pestana" data-vista="completas">Canciones completas</button>
             <button type="button" class="pestana" data-vista="top">Top por país</button>
         </div>
+        <div id="filtrosCompletas" class="filtros">
+            <div id="grupos" class="fila-chips" role="group" aria-label="Género"></div>
+        </div>
         <div id="filtrosTop" class="filtros">
             <select id="pais" class="form-select" aria-label="País"></select>
-            <div id="generos" role="group" aria-label="Género"></div>
+            <div id="generos" class="fila-chips" role="group" aria-label="Género"></div>
         </div>
 
         <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-4">
             <h2 id="tituloSeccion" class="h4 fw-bold mb-0 text-break"></h2>
             <div class="d-flex align-items-baseline gap-3 small">
-                <span id="notaSeccion" class="suave"></span>
+                <span id="notaSeccion" class="suave" role="status"></span>
                 <button id="btnQuitarBusqueda" type="button" class="btn btn-sm btn-linea d-none">Quitar búsqueda</button>
             </div>
         </div>
-        <div id="gridCanciones" aria-live="polite"></div>
+        <div id="gridCanciones"></div>
+        <div id="finLista" style="height: 1px"></div>
     </main>
 </div>
 
@@ -500,6 +505,7 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://w.soundcloud.com/player/api.js"></script>
+<script src="canciones.js"></script>
 
 <script>
 $(function () {
@@ -521,6 +527,7 @@ $(function () {
     let listaVisible = 'favoritos';
     let pais = PAISES[localStorage.getItem(CLAVE_PAIS)] ? localStorage.getItem(CLAVE_PAIS) : 'ec';
     let genero = '';
+    let grupo = 'portada';
     let vista = 'completas';   // 'completas' (SoundCloud) o 'top' (Apple)
     let busquedaActual = '';
     let cola = [];             // copia de la lista que se está reproduciendo
@@ -584,7 +591,7 @@ $(function () {
 
     function desdeBusqueda(item) {
         return {
-            titulo: item.trackName, artista: item.artistName, album: item.collectionName || 'Single',
+            titulo: item.trackName, artista: item.artistName, album: item.collectionName || 'Single', genero: item.primaryGenreName,
             img: portada(item.artworkUrl100), audio: item.previewUrl
         };
     }
@@ -622,6 +629,8 @@ $(function () {
     function mostrarEstado(texto, reintentar) {
         const $estado = $('<div class="estado">').append($('<p class="mb-3">').text(texto));
         if (reintentar) $estado.append($('<button type="button" class="btn btn-linea">').text('Reintentar').on('click', reintentar));
+        playlistActual = [];
+        pintadas = 0;
         $('#gridCanciones').empty().append($estado);
     }
 
@@ -636,8 +645,7 @@ $(function () {
             if (peticion !== peticionLista) return;
             playlistActual = extraer(datos).filter(t => t.audio && t.titulo);
             if (!playlistActual.length) return mostrarEstado('No encontramos resultados.');
-            $('#gridCanciones').empty().append(playlistActual.map((t, i) => crearTarjeta(t, i, false)));
-            marcarActiva();
+            pintarCanciones(playlistActual);
         }).fail(function () {
             if (peticion !== peticionLista) return;
             mostrarEstado('No pudimos conectar con Apple Music. Revisa tu conexión e inténtalo de nuevo.', reintentar);
@@ -659,7 +667,7 @@ $(function () {
     }
 
     function marcarGenero() {
-        $('.chip').each(function () {
+        $('#generos .chip').each(function () {
             $(this).attr('aria-pressed', String($(this).attr('data-genero') === genero));
         });
     }
@@ -670,9 +678,10 @@ $(function () {
         $('#inputBusqueda').val('');
         $('.pestana').each(function () { $(this).attr('aria-pressed', String($(this).attr('data-vista') === vista)); });
         $('#filtrosTop').toggleClass('d-none', vista !== 'top');
+        $('#filtrosCompletas').toggleClass('d-none', vista !== 'completas');
         if (peticionLista) peticionLista.abort();
         peticionLista = null;
-        if (vista === 'top') cargarTop(); else mostrarCompletas();
+        if (vista === 'top') cargarTop(); else abrirGrupo('portada');
     }
 
     $('#pais').append(Object.entries(PAISES).map(([codigo, nombre]) => $('<option>').val(codigo).text(nombre))).val(pais);
@@ -700,49 +709,62 @@ $(function () {
     });
 
     // ----------------- CATÁLOGO DE CANCIONES COMPLETAS (SoundCloud) -----------------
-    // Para sumar artistas o playlists a la portada, agrega aquí lo que va después de soundcloud.com/
-    const FUENTES = [
-        'maeloruiz-music',
-        'maeloruizoficial',
-        'user-554517496/sets/la-mejor-salsa-xitos-salsa-mix',
-        'carlos-aldahondo/sets/my-favorite-salsa',
-        'gruponiche',
-        'gruponiche-music',
-        'rauwalejandro',
-        'mary-886458987/sets/maelo-euiz',
-        'dillom',
-        'user-313829413/sets/trap-2026'
-    ];
+    // Las canciones vienen de canciones.js, que se rehace con catalogo/actualizar.py
+    const NOMBRES = {
+        portada: 'Para empezar', regueton: 'Reguetón', trap: 'Trap', salsa: 'Salsa', bachata: 'Bachata', vallenato: 'Vallenato',
+        baladas: 'Baladas y románticas', rock: 'Rock en español', pop: 'Pop', merengue: 'Merengue', cumbia: 'Cumbia',
+        pasillos: 'Pasillos', corridos: 'Corridos', ingles: 'En inglés', electronica: 'Electrónica', cristiana: 'Cristiana'
+    };
 
     const limpiar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/ +/g, ' ').trim();
     const pegado = t => limpiar(t).replace(/ /g, '');
     const lecturas = new Map(); // perfil -> promesa con sus canciones completas
+    const MAX_LECTURAS = matchMedia('(max-width: 768px)').matches ? 4 : 6;
     let enCurso = 0;
     const espera = [];
 
-    // Máximo tres lecturas a la vez para no recargar el navegador
+    // Pocas lecturas a la vez para no recargar el navegador
     async function conTurno(tarea) {
-        if (enCurso >= 3) await new Promise(seguir => espera.push(seguir));
-        enCurso++;
+        if (enCurso >= MAX_LECTURAS) await new Promise(seguir => espera.unshift(seguir)) /* lo último que se pidió va primero */;
+        else enCurso++;
         try { return await tarea(); } finally {
-            enCurso--;
-            if (espera.length) espera.shift()();
+            if (espera.length) espera.shift()(); // cede su lugar
+            else enCurso--;
         }
     }
 
+    const convertidas = new Map(); // una sola ficha por canción
     function desdeSC(c) {
-        return {
+        if (!convertidas.has(c.id)) convertidas.set(c.id, {
             titulo: c.title, artista: c.user?.username || '', album: 'SoundCloud', duracion: Math.round(c.duration / 1000),
             img: String(c.artwork_url || c.user?.avatar_url || '').replace('-large.', '-t500x500.'),
             audio: 'https://api.soundcloud.com/tracks/' + c.id, enlace: c.permalink_url, fuente: 'soundcloud'
-        };
+        });
+        return convertidas.get(c.id);
     }
     // Deja fuera los fragmentos, lo bloqueado y los audios muy cortos
     const esCompleta = c => c.title && c.id && c.duration > 60000 && /^https:/.test(c.permalink_url || '')
         && !['SNIP', 'BLOCK'].includes(c.policy) && !(c.full_duration - c.duration > 2000);
 
     function leerPerfil(perfil) {
-        if (!lecturas.has(perfil)) lecturas.set(perfil, conTurno(() => new Promise(function (resolver) {
+        if (!lecturas.has(perfil)) lecturas.set(perfil, pedirPerfil(perfil));
+        return lecturas.get(perfil);
+    }
+
+    // Dentro de la misma visita no se vuelve a pedir lo que ya se leyó
+    async function pedirPerfil(perfil) {
+        const clave = 'sc:' + perfil;
+        try {
+            const guardadas = JSON.parse(sessionStorage.getItem(clave));
+            if (guardadas) return guardadas;
+        } catch (e) { /* se vuelve a pedir */ }
+        const canciones = await conTurno(() => leerDeSoundCloud(perfil));
+        try { if (canciones.length) sessionStorage.setItem(clave, JSON.stringify(canciones)); } catch (e) { /* sin espacio */ }
+        return canciones;
+    }
+
+    function leerDeSoundCloud(perfil) {
+        return new Promise(function (resolver) {
             if (typeof SC === 'undefined' || !SC.Widget) return resolver([]);
             const marco = document.createElement('iframe');
             marco.title = 'Lector de SoundCloud';
@@ -756,19 +778,20 @@ $(function () {
                 marco.remove();
                 resolver(ultimo.filter(esCompleta).map(desdeSC));
             };
-            const limite = setTimeout(terminar, 15000);
-            // La lista llega por partes: se espera a que deje de crecer
+            const limite = setTimeout(terminar, 20000);
+            // Una playlist ya sabe cuántas trae; un perfil crece por partes y hay que esperarlo
+            const esLista = perfil.includes('/sets/');
             const mirar = () => lector.getSounds(function (sonidos) {
                 ultimo = sonidos || [];
                 const listas = ultimo.filter(c => c.title).length;
                 iguales = listas === antes ? iguales + 1 : 0;
                 antes = listas;
-                if (iguales >= (listas === ultimo.length ? 3 : 7) || ++vueltas > 30) terminar();
+                const llena = listas > 0 && listas === ultimo.length;
+                if (iguales >= (llena ? (esLista ? 0 : 3) : 7) || ++vueltas > 60) terminar();
                 else setTimeout(mirar, 300);
             });
             lector.bind(SC.Widget.Events.READY, mirar);
-        })));
-        return lecturas.get(perfil);
+        });
     }
 
     const perfiles = new Map(); // artista -> promesa con sus perfiles
@@ -792,47 +815,96 @@ $(function () {
         return sinRepetir((await Promise.all(lista.map(leerPerfil))).flat());
     }
 
+    // Se guardan aparte porque se consultan en cada búsqueda
+    const textos = new WeakMap();
+    function textoDe(t) {
+        if (!textos.has(t)) {
+            const titulo = limpiar(t.titulo);
+            textos.set(t, { titulo, todo: limpiar(t.titulo + ' ' + t.artista), clave: titulo.replace(/ /g, '') + '|' + Math.round(t.duracion / 4) });
+        }
+        return textos.get(t);
+    }
+
     function sinRepetir(canciones) {
         const vistas = new Set();
         return canciones.filter(function (t) {
-            const clave = pegado(t.titulo) + '|' + Math.round(t.duracion / 4);
+            const clave = textoDe(t).clave;
             if (vistas.has(t.audio) || vistas.has(clave)) return false;
             vistas.add(t.audio).add(clave);
             return true;
         });
     }
 
-    let catalogo = [];
-    let leyendoPortada = FUENTES.length;
+    const { generos: GENEROS_CATALOGO, canciones: FILAS } = window.CATALOGO || { generos: [], canciones: [] };
+    const porGenero = Object.fromEntries(GENEROS_CATALOGO.map(g => [g, []]));
+    const catalogo = FILAS.map(function ([titulo, artista, duracion, generos, id, ruta, img]) {
+        const track = {
+            titulo, artista, album: 'SoundCloud', duracion, img: img.startsWith('https:') ? img : `https://i1.sndcdn.com/${img}-t500x500.jpg`,
+            audio: 'https://api.soundcloud.com/tracks/' + id, enlace: 'https://soundcloud.com/' + ruta, fuente: 'soundcloud'
+        };
+        generos.forEach(g => porGenero[GENEROS_CATALOGO[g]].push(track));
+        return track;
+    });
 
-    function pintarCanciones(canciones) {
+    // La portada mezcla los géneros: una canción de cada uno por vuelta
+    function cancionesDeGrupo(id) {
+        if (id !== 'portada') return sinRepetir(porGenero[id]);
+        const grupos = Object.values(porGenero);
+        return sinRepetir(Array.from({ length: 30 }, (_, i) => grupos.map(g => g[i])).flat().filter(Boolean));
+    }
+
+    // La cuadrícula se dibuja por partes: el resto aparece al bajar
+    const POR_PARTE = 48;
+    let pintadas = 0;
+    let tituloCorte = '';
+    let corte = Infinity; // desde aquí empiezan las canciones parecidas
+
+    function pintarCanciones(canciones, desde = Infinity) {
+        const continua = pintadas > 0 && (desde === Infinity || $('#gridCanciones .separador').text() === tituloCorte) && desde === corte && pintadas <= canciones.length
+            && playlistActual.slice(0, pintadas).every((t, i) => t === canciones[i]);
+        const meta = Math.max(POR_PARTE, pintadas);
         playlistActual = canciones;
-        $('#gridCanciones').empty().append(canciones.map((t, i) => crearTarjeta(t, i, false)));
+        corte = desde;
+        if (!continua) {
+            pintadas = 0;
+            $('#gridCanciones').empty();
+        }
+        pintarHasta(meta);
+    }
+    function pintarHasta(meta) {
+        const piezas = [];
+        for (; pintadas < Math.min(meta, playlistActual.length); pintadas++) {
+            if (pintadas === corte) piezas.push($('<h3 class="separador">').text(tituloCorte));
+            piezas.push(crearTarjeta(playlistActual[pintadas], pintadas, false));
+        }
+        if (!piezas.length) return;
+        $('#gridCanciones').append(piezas);
         marcarActiva();
     }
+    new IntersectionObserver(function (entradas) {
+        if (entradas[0].isIntersecting && pintadas) pintarHasta(pintadas + POR_PARTE);
+    }, { rootMargin: '900px' }).observe(document.getElementById('finLista'));
 
-    function mostrarCompletas() {
-        ponerTitulo('Canciones completas', leyendoPortada ? 'Cargando más canciones...' : `${catalogo.length} canciones`);
-        if (catalogo.length) pintarCanciones(catalogo.slice());
-        else if (leyendoPortada) mostrarEstado('Cargando canciones...');
-        else mostrarEstado('No pudimos conectar con SoundCloud. Recarga la página para intentarlo de nuevo.');
+    const cuantas = n => n === 1 ? '1 canción completa' : `${n} canciones completas`;
+
+    function abrirGrupo(nuevo) {
+        grupo = nuevo;
+        busquedaActual = '';
+        $('#inputBusqueda').val('');
+        marcarGrupo();
+        const canciones = catalogo.length ? cancionesDeGrupo(grupo) : [];
+        ponerTitulo(grupo === 'portada' ? 'Canciones completas' : NOMBRES[grupo], !canciones.length ? '' : grupo === 'portada' ? cuantas(catalogo.length) + ' en total' : cuantas(canciones.length));
+        if (canciones.length) pintarCanciones(canciones);
+        else mostrarEstado('No se pudo cargar la música. Revisa tu conexión e inténtalo de nuevo.', () => location.reload());
     }
 
-    function cargarPortada() {
-        FUENTES.forEach(async function (perfil) {
-            const canciones = (await leerPerfil(perfil)).filter(t => t.duracion < 900); // sin mezclas largas
-            leyendoPortada--;
-            const antes = catalogo.length;
-            catalogo = sinRepetir(catalogo.concat(canciones));
-            if (vista !== 'completas' || busquedaActual) return;
-            if (!antes || !catalogo.length) return mostrarCompletas();
-            // Se agregan al final, sin mover lo que ya se ve
-            playlistActual = catalogo.slice();
-            $('#gridCanciones').append(playlistActual.slice(antes).map((t, i) => crearTarjeta(t, antes + i, false)));
-            ponerTitulo('Canciones completas', leyendoPortada ? 'Cargando más canciones...' : `${catalogo.length} canciones`);
-            marcarActiva();
+    function marcarGrupo() {
+        $('#grupos .chip').each(function () {
+            $(this).attr('aria-pressed', String(!busquedaActual && $(this).attr('data-grupo') === grupo));
         });
     }
+    $('#grupos').append(['portada', ...Object.keys(NOMBRES).filter(id => porGenero[id]?.length)].map(id => $('<button type="button" class="chip">').attr('data-grupo', id).text(NOMBRES[id])));
+    $('#grupos').on('click', '.chip', function () { abrirGrupo($(this).attr('data-grupo')); });
 
     function pedirApple(termino) {
         return $.ajax({
@@ -842,61 +914,107 @@ $(function () {
     }
     const primerArtista = nombre => String(nombre || '').split(/,| & | feat\.? | ft\.? | x | y su | con /i)[0].trim();
 
-    // Busca en lo ya cargado y en el perfil de SoundCloud de los artistas que coinciden
+    // ¿Son la misma palabra, con una letra de diferencia como mucho?
+    function casiIgual(a, b) {
+        if (a === b) return true;
+        if (a.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+        let i = 0;
+        while (i < a.length && a[i] === b[i]) i++;
+        return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+    }
+
+    // Muestra primero lo que ya está cargado y va sumando lo que encuentra
     async function buscar(termino) {
-        const sigue = () => vista === 'completas' && busquedaActual === termino;
+        let cerrada = false; // la persona prefirió ver los fragmentos
+        const sigue = () => vista === 'completas' && busquedaActual === termino && !cerrada;
         const palabras = limpiar(termino).split(' ').filter(Boolean);
-        const coincide = t => { const texto = limpiar(t.titulo + ' ' + t.artista); return palabras.every(p => texto.includes(p)); };
-        let encontradas = [], apple = [], terminada = false;
-        const contar = () => ponerTitulo(`Resultados para "${termino}"`, encontradas.length === 1 ? '1 canción completa' : `${encontradas.length} canciones completas`);
-        const sumar = function (canciones) {
-            const antes = encontradas.length;
-            encontradas = sinRepetir(encontradas.concat(canciones));
-            if (!sigue() || encontradas.length === antes) return;
-            pintarCanciones(encontradas.slice());
-            if (terminada) contar(); // llegó algo después del límite de espera
+        const importantes = palabras.filter(p => p.length > 3);
+        const texto = t => textoDe(t).todo;
+        const coincide = t => { const x = texto(t); return palabras.every(p => x.includes(p)); };
+        let apple = [], nucleos = [], deLosArtistas = [], pintado = '', avisado = false;
+
+        // Parecidas: mismo título subido por otra persona, casi todas las palabras o un error al escribir
+        const parecida = function (t) {
+            const titulo = ` ${textoDe(t).titulo} `;
+            if (nucleos.some(n => titulo.includes(` ${n} `))) return true;
+            const suyas = texto(t).split(' ');
+            const aciertos = importantes.filter(p => suyas.some(s => casiIgual(p, s))).length;
+            return importantes.length > 0 && aciertos / importantes.length >= 0.66;
         };
-        ponerTitulo(`Resultados para "${termino}"`, 'Buscando canciones completas...');
+        const refrescar = function () {
+            if (!sigue()) return 0;
+            const todas = sinRepetir([...deLosArtistas, ...catalogo]);
+            // Si buscó a un artista van primero las suyas; si no, las que llevan ese título
+            const esArtista = apple.some(t => pegado(primerArtista(t.artista)) === pegado(termino));
+            const primero = t => palabras.every(p => limpiar(esArtista ? t.artista : t.titulo).includes(p)) ? 0 : 1;
+            const exactas = todas.filter(coincide).sort((a, b) => primero(a) - primero(b));
+            let otras = todas.filter(t => !exactas.includes(t) && parecida(t)).slice(0, 36);
+            tituloCorte = 'Quizá sea la que buscas';
+            const artista = primerArtista(apple.find(coincide)?.artista);
+            if (!exactas.length && !otras.length && artista.length > 2) { // nada parecido: otras del mismo artista
+                otras = todas.filter(t => ` ${texto(t)} `.includes(` ${limpiar(artista)} `)).slice(0, 36);
+                tituloCorte = `Esa no está completa, pero hay otras de ${artista}`;
+            }
+            const total = exactas.length + otras.length;
+            const huella = [esArtista, tituloCorte, exactas.length, otras.length].join('/');
+            if (total && huella !== pintado) pintarCanciones([...exactas, ...otras], exactas.length);
+            if (total) pintado = huella;
+            return exactas.length ? cuantas(exactas.length) : total ? 'Sin resultados exactos' : '';
+        };
+        const titulo = `Resultados para "${termino}"`;
+        const avance = function () {
+            const nota = refrescar();
+            if (sigue() && (nota || !avisado)) ponerTitulo(titulo, nota ? nota + ' · buscando más...' : 'Buscando canciones completas...');
+        };
+        const sinResultados = function () {
+            if (!sigue() || pintado || avisado) return;
+            avisado = true;
+            ponerTitulo(titulo, 'Seguimos buscando...');
+            mostrarEstado(apple.length ? 'Todavía no aparece una versión completa. Mientras tanto, puedes escuchar un fragmento de 30 segundos.' : 'Todavía no aparece nada con ese nombre.');
+            if (apple.length) $('#gridCanciones .estado').append($('<button type="button" class="btn btn-linea">').text('Ver fragmentos').on('click', function () {
+                cerrada = true;
+                ponerTitulo(titulo, 'Fragmentos de 30 segundos de Apple Music');
+                pintarCanciones(apple.map(t => ({ ...t, sinCompleta: true })));
+            }));
+        };
+
+        marcarGrupo();
+        ponerTitulo(titulo, 'Buscando canciones completas...');
         mostrarEstado('Buscando canciones completas...');
-        sumar([...catalogo, ...(await todoLoLeido())].filter(coincide));
+        avance();
+        const reloj = setTimeout(sinResultados, 9000);
 
         const deArtista = async function (artista) {
-            const canciones = await cancionesDe(artista);
-            // Si buscaste al artista, van todas las suyas; si no, solo las que coinciden
-            sumar(palabras.every(p => limpiar(artista).split(' ').includes(p)) ? canciones : canciones.filter(coincide));
+            deLosArtistas = deLosArtistas.concat(await cancionesDe(artista));
+            avance();
         };
         const porApple = async function () {
             apple = await pedirApple(termino);
+            nucleos = [...new Set(apple.filter(coincide).map(t => nucleoDe(t.titulo)).filter(n => n.length > 4 && importantes.some(p => n.includes(p))))].slice(0, 6);
+            avance();
             const artistas = [...new Set(apple.map(t => primerArtista(t.artista)))].filter(a => pegado(a) !== pegado(termino)).slice(0, 3);
             await Promise.all(artistas.map(deArtista));
         };
-        await Promise.race([Promise.all([deArtista(termino), porApple()]), new Promise(listo => setTimeout(listo, 10000))]);
-
-        terminada = true;
+        await Promise.all([deArtista(termino), porApple()]);
+        clearTimeout(reloj);
         if (!sigue()) return;
-        if (encontradas.length) return contar();
-        ponerTitulo(`Resultados para "${termino}"`, '');
-        mostrarEstado(apple.length ? 'SoundCloud no tiene versiones completas de esta búsqueda. Puedes escuchar fragmentos de 30 segundos.' : 'No encontramos resultados.');
-        if (apple.length) {
-            $('#gridCanciones .estado').append($('<button type="button" class="btn btn-linea">').text('Ver fragmentos').on('click', function () {
-                ponerTitulo(`Resultados para "${termino}"`, 'Fragmentos de 30 segundos de Apple Music');
-                pintarCanciones(apple.map(t => ({ ...t, sinCompleta: true })));
-            }));
-        }
+        const nota = refrescar();
+        if (nota) return ponerTitulo(titulo, nota);
+        sinResultados();
+        ponerTitulo(titulo, '');
+        $('#gridCanciones .estado p').text(apple.length ? 'SoundCloud no tiene una versión completa de esta búsqueda. Puedes escuchar fragmentos de 30 segundos.' : 'No encontramos resultados.');
     }
-    async function todoLoLeido() {
-        const listas = await Promise.all([...lecturas.values()].map(l => Promise.race([l, Promise.resolve([])])));
-        return listas.flat();
-    }
+
+    const nucleoDe = titulo => limpiar(titulo.replace(/[([].*?[)\]]/g, ' ').replace(/ (feat|ft)\.? .*/i, ' '));
 
     // Busca la versión completa de una canción de Apple
     const VERSION = /\b(remix|cover|karaoke|live|en vivo|instrumental|slowed|reverb|sped|nightcore|mix|tribute|acapella)\b/;
     async function versionCompleta(track) {
-        const nucleo = limpiar(track.titulo.replace(/[([].*?[)\]]/g, ' ').replace(/ (feat|ft)\.? .*/i, ' '));
+        const nucleo = nucleoDe(track.titulo);
         const artista = primerArtista(track.artista);
         if (nucleo.length < 2) return null;
         const quiereVersion = VERSION.test(limpiar(track.titulo));
-        const canciones = [...await cancionesDe(artista), ...catalogo];
+        const canciones = [...catalogo, ...await cancionesDe(artista)];
         const hallada = canciones.find(function (t) {
             const titulo = limpiar(t.titulo);
             return ` ${titulo} `.includes(` ${nucleo} `) && pegado(t.titulo + t.artista).includes(pegado(artista))
@@ -1047,7 +1165,22 @@ $(function () {
             if (duracionSC) pintarTiempo(Math.min(d.currentPosition / 1000, duracionSC), duracionSC);
         }));
         widget.bind(E.FINISH, siActiva(() => mover(1)));
-        widget.bind(E.ERROR, () => { if (esSC(trackActual)) avisar('SoundCloud no pudo reproducir esta canción'); });
+        widget.bind(E.ERROR, () => { if (esSC(trackActual)) saltar(trackActual); });
+    }
+
+    // Si alguien borró la canción, pasa sola a la siguiente (hasta tres seguidas)
+    let fallos = 0;
+    let saltando = null;
+    function saltar(track) {
+        if (saltando === track) return;
+        if (++fallos > 3) return avisar('SoundCloud no responde por ahora. Inténtalo más tarde');
+        avisar('Esta canción no está disponible');
+        if (cola.length < 2) return;
+        saltando = track;
+        setTimeout(function () {
+            saltando = null;
+            if (track === trackActual) mover(1);
+        }, 2000);
     }
 
     function listaSC(track) {
@@ -1057,7 +1190,8 @@ $(function () {
         widget.isPaused(pausada => { if (track === trackActual) ponerSonando(!pausada); });
         widget.getCurrentSound(function (sonido) {
             if (track !== trackActual) return;
-            if (!sonido || sonido.policy === 'BLOCK') return avisar('SoundCloud no permite reproducir esta canción aquí');
+            if (!sonido || sonido.policy === 'BLOCK') return saltar(track);
+            fallos = 0;
             if (sonido.policy === 'SNIP' || sonido.full_duration - sonido.duration > 2000) {
                 avisar('SoundCloud solo ofrece un fragmento de esta canción');
             }
@@ -1356,7 +1490,6 @@ $(function () {
     mostrarPerfil();
     mostrarListas();
     abrirVista('completas');
-    cargarPortada();
 });
 </script>
 
