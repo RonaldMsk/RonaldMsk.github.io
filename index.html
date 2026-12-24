@@ -1,641 +1,1363 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Music Hub - Ronald</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231db954'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23101211'/%3E%3C/svg%3E">
 
-    <!-- BOOTSTRAP Y GOOGLE FONTS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        body {
-            background: linear-gradient(-45deg, #0f0f0f, #1a1a1a, #1db95422, #0f0f0f);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-            color: rgb(255, 255, 255);
-            font-family: 'Montserrat', sans-serif;
-            min-height: 100vh;
-            padding-bottom: 140px; 
-            overflow-x: hidden;
+        :root {
+            --fondo: #101211;
+            --panel: #141614;
+            --panel-2: #212522;
+            --linea: rgba(255, 255, 255, .14);
+            --texto: #f3f5f3;
+            --suave: #e8ede9;
+            --verde: #1db954;
         }
 
+        /* Colores del fondo: cambian con la portada de la canción */
+        @property --tono { syntax: '<color>'; inherits: true; initial-value: #5b8168; }
+        @property --tono-2 { syntax: '<color>'; inherits: true; initial-value: #1a1a1a; }
+
+        html { background: #0f0f0f; }
+        body {
+            background: linear-gradient(-45deg, #0f0f0f, var(--tono-2), var(--tono), #0f0f0f);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            transition: --tono 1.5s ease, --tono-2 1.5s ease;
+            color: var(--texto);
+            font-family: 'Montserrat', sans-serif;
+            min-height: 100vh;
+        }
         @keyframes gradientBG {
             0% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
             100% { background-position: 0% 50%; }
         }
+        body.con-reproductor { padding-bottom: 150px; }
 
-        h1 { font-weight: 800; letter-spacing: -1px; }
+        .icono { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .suave { color: var(--suave); }
+        .principal h2, .principal > div .suave, .lateral h2, .lateral .suave { text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
 
-        /* PERFIL DE USUARIO */
-        .profile-area {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 1000;
+        /* CABECERA */
+        .cabecera {
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--linea);
+            background: rgba(0, 0, 0, .25);
         }
+        .cabecera h1, .cabecera .btn { white-space: nowrap; }
+        .cabecera h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.5px; margin: 0; }
+        #userProfile { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 0.9rem; }
+        #userProfile .nombre { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-        .profile-badge {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 10px 18px;
-            border-radius: 30px;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+        /* ESTRUCTURA */
+        .estructura { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 62px); }
+        .lateral { border-right: 1px solid var(--linea); padding: 28px 20px; background: rgba(0, 0, 0, .15); }
+        .lateral-fijo { position: sticky; top: 28px; }
+        .lateral h2 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+        .lateral h2 { margin-bottom: 0; }
+        .lateral-titulo { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 40px; margin-bottom: 8px; }
+        .lateral-titulo h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #navListas { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow-y: auto; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--linea); }
+        .item-lista { display: flex; justify-content: space-between; gap: 10px; flex: none; padding: 8px 12px; background: none; border: 0; border-radius: 8px; color: var(--texto); font-size: .88rem; font-weight: 600; text-align: left; }
+        .item-lista span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .item-lista:hover { background: rgba(0, 0, 0, .25); }
+        .item-lista[aria-pressed="true"] { background: rgba(0, 0, 0, .5); }
+        .item-lista:focus-visible, .chip:focus-visible { outline: 2px solid var(--verde); outline-offset: -2px; }
+        #cancionesLista { display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 480px); min-height: 180px; overflow-y: auto; }
+        .fila { position: relative; flex: none; }
+        .fila .cancion.mini { padding-right: 44px; }
+        .fila .btn-quitar { position: absolute; right: 6px; top: 50%; width: 32px; height: 32px; margin-top: -16px; }
+        .fila .btn-quitar .icono { width: 16px; height: 16px; }
+        .principal { padding: 28px 32px 48px; }
 
-        /* ESTRUCTURA DEL SIDEBAR (ESTILO APP PREMIUM) */
-        .sidebar-container {
-            background: rgba(255, 255, 255, 0.02);
-            backdrop-filter: blur(20px);
-            border-right: 1px solid rgba(255, 255, 255, 0.05);
-            min-height: 100vh;
-            padding: 30px 20px;
-        }
+        /* BOTONES Y CAMPOS */
+        .btn-verde { background: var(--verde); color: #08130c; font-weight: 700; border: 0; }
+        .btn-verde:hover, .btn-verde:focus-visible { background: #2bd467; color: #08130c; }
+        .btn-linea { border: 1px solid var(--linea); color: var(--texto); font-weight: 600; }
+        .btn-linea:hover { background: var(--panel-2); border-color: var(--suave); color: var(--texto); }
+        .form-control { background: var(--panel); border-color: var(--linea); color: var(--texto); }
+        .form-control::placeholder { color: #98a19a; opacity: 1; }
+        .form-control:focus { background: var(--panel); border-color: var(--verde); box-shadow: 0 0 0 2px rgba(29, 185, 84, .3); }
+        .buscador { max-width: 760px; margin-bottom: 36px; padding: 22px; background: rgba(0, 0, 0, .22); border: 1px solid var(--linea); border-radius: 16px; }
+        .buscador label { font-weight: 700; margin-bottom: 10px; }
 
-        @media (max-width: 768px) {
-            .sidebar-container {
-                min-height: auto;
-                border-right: none;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                padding: 20px;
-            }
-        }
+        /* PAÍS Y GÉNEROS */
+        .filtros { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+        .filtros .form-select { width: auto; background-color: var(--panel); border-color: var(--linea); color: var(--texto); font-weight: 600; font-size: .88rem; }
+        #generos { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip { flex: none; padding: 7px 14px; background: rgba(0, 0, 0, .35); border: 1px solid var(--linea); border-radius: 20px; color: var(--texto); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+        .chip:hover { border-color: var(--suave); }
+        .chip[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #08130c; }
 
-        /* Contenedor con scroll dedicado para Favoritos */
-        .favorites-sidebar-scroll {
-            max-height: calc(100vh - 280px);
-            overflow-y: auto;
-            padding-right: 5px;
-        }
-
-        @media (max-width: 768px) {
-            .favorites-sidebar-scroll {
-                max-height: 250px;
-            }
-        }
-
-        /* Scrollbar del Sidebar */
-        .favorites-sidebar-scroll::-webkit-scrollbar {
-            width: 6px;
-        }
-        .favorites-sidebar-scroll::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        .favorites-sidebar-scroll::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-        }
-        .favorites-sidebar-scroll::-webkit-scrollbar-thumb:hover {
-            background: #1DB954;
-        }
-
-        /* BUSCADOR Y CUADRÍCULA PRINCIPAL */
-        .search-container {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(15px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
-        }
-
-        /* TARJETAS DE CANCIONES (GRID PRINCIPAL) */
+        /* CANCIONES */
+        #gridCanciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 24px 20px; align-items: start; }
+        #gridCanciones .estado { grid-column: 1 / -1; padding: 40px 0; text-align: center; }
         .cancion {
-            background-color: rgba(24, 24, 24, 0.8);
-            padding: 15px;
-            border-radius: 15px;
-            transition: all 0.3s ease;
-            text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            cursor: pointer;
+            display: block; width: 100%; padding: 12px;
+            background: rgba(24, 24, 24, .8); border: 1px solid rgba(255, 255, 255, .05); border-radius: 14px;
+            color: inherit; text-align: left; transition: transform .25s, box-shadow .25s, border-color .25s, background-color .25s;
         }
+        .cancion:focus-visible { outline: 2px solid var(--verde); outline-offset: 3px; }
+        .cancion img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin-bottom: 12px; background: var(--panel-2); }
+        .cancion:hover, .cancion.reproduciendo { background: #282828; border-color: var(--verde); box-shadow: 0 8px 20px rgba(29, 185, 84, .3); }
+        .cancion:not(.mini):hover { transform: translateY(-6px); }
+        .cancion.reproduciendo .titulo-cancion { color: var(--verde); }
+        .titulo-cancion { font-weight: 700; font-size: .92rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .artista-cancion, .album-cancion { display: block; font-size: .82rem; color: var(--suave); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-        .cancion:hover, .cancion.reproduciendo {
-            transform: translateY(-8px);
-            background-color: #282828;
-            box-shadow: 0 8px 20px rgba(29, 185, 84, 0.3);
-            border-color: #1DB954;
-        }
+        .artista-cancion { color: var(--verde); font-weight: 600; }
 
-        .cancion img {
-            width: 100%;
-            border-radius: 12px;
-            margin-bottom: 15px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-        }
+        .cancion.mini { display: flex; align-items: center; gap: 12px; padding: 7px; border-radius: 10px; }
+        .cancion.mini:hover, .cancion.mini.reproduciendo { box-shadow: none; }
+        .cancion.mini:focus-visible { outline-offset: -2px; }
+        .cancion.mini img { width: 46px; height: 46px; margin: 0; border-radius: 4px; flex: none; }
+        .cancion.mini .info-mini { min-width: 0; }
+        .cancion.mini .titulo-cancion { display: block; white-space: nowrap; text-overflow: ellipsis; font-size: .85rem; }
 
-        .cancion .titulo-cancion {
-            font-weight: 800;
-            font-size: 0.95rem;
-            color: white;
-            margin-bottom: 5px;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
+        /* VENTANAS */
+        .modal-content { background: var(--panel); border: 1px solid var(--linea); }
+        .lyrics-body { line-height: 1.8; white-space: pre-line; }
 
-        .cancion .artista-cancion {
-            font-size: 0.8rem;
-            color: #1DB954;
-            font-weight: 700;
-        }
-
-        .cancion .album-cancion {
-            font-size: 0.75rem;
-            color: #aaa;
-            margin-top: 5px;
-        }
-
-        /* TARJETAS MINI (SIDEBAR) */
-        .cancion.mini {
-            padding: 10px;
-            flex-direction: row;
-            align-items: center;
-            gap: 12px;
-            text-align: left;
-            border-radius: 10px;
-        }
-
-        .cancion.mini img {
-            width: 50px;
-            height: 50px;
-            margin-bottom: 0;
-            object-fit: cover;
-            border-radius: 6px;
-        }
-
-        .cancion.mini .info-mini {
-            overflow: hidden;
-            flex-grow: 1;
-        }
-
-        .cancion.mini .titulo-cancion {
-            -webkit-line-clamp: 1;
-            margin-bottom: 2px;
-            font-size: 0.85rem;
-        }
-
-        /* COMPONENTES DE BOOTSTRAP PERSONALIZADOS */
-        .form-control {
-            background: rgba(0,0,0,0.3) !important;
-            border: 1px solid #444 !important;
-            color: white !important;
-        }
-
-        .btn-custom {
-            background-color: #1DB954;
-            color: white;
-            font-weight: 700;
-            border: none;
-            transition: 0.3s;
-        }
-        
-        .btn-custom:hover {
-            background-color: #1ed760;
-            box-shadow: 0 0 15px #1DB954;
-        }
-
-        .modal-content {
-            background-color: #121212;
-            border: 1px solid rgba(255,255,255,0.1);
-            color: white;
-            border-radius: 20px;
-        }
-
-        /* REPRODUCTOR FLOTANTE STYLE */
+        /* REPRODUCTOR */
         .player-bar {
-            background: rgba(18, 18, 18, 0.98);
-            backdrop-filter: blur(15px);
-            border-top: 1px solid #1DB954;
-            z-index: 1050;
-            box-shadow: 0 -10px 30px rgba(0,0,0,0.9);
+            position: fixed; inset: auto 0 0 0; z-index: 1030;
+            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+            grid-template-areas: "info audio acciones";
+            align-items: center; gap: 12px 24px;
+            padding: 12px 24px;
+            background: #121212; border-top: 1px solid var(--verde);
+        }
+        .player-bar[hidden] { display: none; }
+        .player-info { grid-area: info; display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .player-info img { width: 54px; height: 54px; border-radius: 4px; object-fit: cover; }
+        .player-info > div { min-width: 0; }
+        #playerTitle, #playerArtist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #playerTitle { font-weight: 700; font-size: .92rem; }
+        #playerArtist { font-size: .82rem; font-weight: 600; color: var(--verde); }
+        .player-audio { grid-area: audio; display: flex; align-items: center; gap: 8px; }
+        .tiempo { flex: none; min-width: 34px; color: var(--suave); font-size: .78rem; font-variant-numeric: tabular-nums; text-align: center; }
+        #btnPlay { width: 44px; height: 44px; flex: none; background: var(--verde); color: #08130c; }
+        #btnPlay:hover { background: #2bd467; }
+        #btnPlay:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+        #btnPlay .icono { fill: currentColor; }
+        .barra { --avance: 0%; flex: 1; min-width: 0; height: 20px; margin: 0; background: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
+        .barra::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--verde) var(--avance), #4a4f4b var(--avance)); }
+        .barra::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--verde) var(--avance), #4a4f4b var(--avance)); }
+        .barra::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -4px; border-radius: 50%; background: #fff; }
+        .barra::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #fff; }
+        .barra:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; border-radius: 4px; }
+        .volumen { display: flex; align-items: center; }
+        .volumen .barra { flex: none; width: 80px; margin-right: 8px; }
+        .player-acciones { grid-area: acciones; display: flex; justify-content: flex-end; gap: 4px; }
+        .btn-icono { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--suave); }
+        .btn-icono:hover { color: var(--texto); background: var(--panel-2); }
+        .btn-icono[hidden] { display: none; }
+        .btn-icono:focus-visible { outline: 2px solid var(--verde); }
+        #btnLike[aria-pressed="true"] { color: var(--verde); }
+        #btnLike[aria-pressed="true"] .icono { fill: currentColor; }
+
+        @media (max-width: 860px) {
+            .estructura { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+            .lateral { border-right: 0; border-bottom: 1px solid var(--linea); padding: 20px 16px; }
+            .lateral-fijo { position: static; }
+            #navListas { flex-direction: row; max-height: none; overflow-x: auto; margin-bottom: 12px; padding-bottom: 12px; }
+            .item-lista { max-width: 200px; background: rgba(0, 0, 0, .2); }
+            #cancionesLista { max-height: 220px; min-height: 0; }
+            #generos { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 6px; }
+            .volumen { display: none; }
+            .player-acciones { gap: 0; }
+            .cabecera { padding: 12px 16px; }
+            .cabecera h1 { font-size: 1.05rem; }
+            .principal { padding: 24px 16px 40px; }
+            #gridCanciones { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 14px; }
+            #userProfile .nombre { max-width: 100px; }
+            .player-bar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "info acciones" "audio audio"; gap: 8px; padding: 10px 12px; }
+            .player-info img { width: 44px; height: 44px; }
+        }
+        /* VIDRIO LÍQUIDO */
+        :root {
+            --linea: rgba(255, 255, 255, .2);
+            --verde-claro: #a4f5c1;
+            --brillo: inset 0 1px 0 rgba(255, 255, 255, .45), inset 1px 0 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .1), inset 0 14px 24px -16px rgba(255, 255, 255, .3);
+            --sombra: 0 12px 34px rgba(0, 0, 0, .28);
+        }
+        body {
+            isolation: isolate; padding-top: 12px;
+            --hondo: color-mix(in srgb, var(--tono) 52%, #0c100e);
+            background-image: linear-gradient(-45deg, var(--hondo), color-mix(in srgb, var(--tono-2) 55%, var(--tono)), var(--tono), var(--hondo));
         }
 
-        .controles-player button {
-            transition: transform 0.2s, color 0.2s;
-        }
-        
-        .controles-player button:hover {
-            transform: scale(1.15);
-        }
+        /* Manchas de color que flotan detrás del vidrio */
+        .liquido { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+        .liquido i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; opacity: .55; will-change: transform; }
+        .liquido i:nth-child(1) { left: -18vmax; top: -22vmax; background: radial-gradient(circle, color-mix(in srgb, var(--tono) 88%, white), transparent 66%); animation: flotar1 24s ease-in-out infinite alternate; }
+        .liquido i:nth-child(2) { right: -20vmax; top: 5vmax; background: radial-gradient(circle, color-mix(in srgb, var(--tono-2) 70%, var(--tono)), transparent 66%); animation: flotar2 30s ease-in-out infinite alternate; }
+        .liquido i:nth-child(3) { left: 22vmax; bottom: -34vmax; background: radial-gradient(circle, var(--tono), transparent 66%); animation: flotar3 27s ease-in-out infinite alternate; }
+        @keyframes flotar1 { to { transform: translate(34vmax, 18vmax) scale(1.2); } }
+        @keyframes flotar2 { to { transform: translate(-38vmax, 14vmax) scale(.85); } }
+        @keyframes flotar3 { to { transform: translate(20vmax, -30vmax) scale(1.15); } }
 
-        .lyrics-body {
-            max-height: 400px;
-            overflow-y: auto;
-            font-size: 1.1rem;
-            line-height: 1.8;
-            white-space: pre-line;
+        .cabecera, .lateral, .buscador, .cancion, .modal-content, .player-bar {
+            border: 1px solid var(--linea);
+            background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 45%), rgba(8, 12, 10, .24);
+            box-shadow: var(--brillo), var(--sombra);
         }
+        /* Solo desenfoca lo que tiene contenido pasando por detrás: así va fluido */
+        .cabecera, .modal-content, .player-bar { -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+        .cabecera, .player-bar { background: linear-gradient(160deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .02) 50%), rgba(10, 14, 12, .5); }
+        .modal-content { border-radius: 28px; background: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02) 50%), rgba(14, 18, 16, .72); }
+        .modal-header { border-color: var(--linea); }
+
+        .cabecera { position: sticky; top: 12px; z-index: 1020; margin: 0 16px; padding: 10px 14px 10px 24px; border-radius: 30px; }
+        .estructura { gap: 16px; padding: 0 16px; align-items: start; }
+        .lateral { position: sticky; top: 90px; margin-top: 16px; padding: 18px; border-radius: 28px; max-height: calc(100vh - 106px); overflow-y: auto; }
+        .con-reproductor .lateral { max-height: calc(100vh - 232px); }
+        .lateral-fijo { position: static; }
+        #cancionesLista { max-height: none; min-height: 0; overflow: visible; gap: 8px; }
+        .principal { padding: 16px 0 40px; }
+        .con-reproductor { padding-bottom: 160px; }
+        .buscador { max-width: none; border-radius: 28px; margin-bottom: 22px; }
+
+        .cancion { border-radius: 24px; }
+        .cancion img { border-radius: 16px; }
+        .cancion.mini { border-radius: 18px; box-shadow: var(--brillo); }
+        .cancion.mini img { border-radius: 12px; }
+        .cancion:hover, .cancion.reproduciendo {
+            background: linear-gradient(160deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .05) 50%), rgba(8, 12, 10, .3);
+            border-color: rgba(255, 255, 255, .5);
+        }
+        .cancion.reproduciendo { border-color: var(--verde-claro); }
+        .cancion.mini:hover, .cancion.mini.reproduciendo { box-shadow: var(--brillo); }
+        .artista-cancion, #playerArtist, .cancion.reproduciendo .titulo-cancion, #btnLike[aria-pressed="true"] { color: var(--verde-claro); }
+        .pestanas { display: inline-flex; gap: 4px; margin-bottom: 18px; padding: 5px; border: 1px solid var(--linea); border-radius: 26px; background: rgba(8, 12, 10, .28); box-shadow: var(--brillo); }
+        .pestana { padding: 9px 18px; background: none; border: 1px solid transparent; border-radius: 20px; color: var(--texto); font-size: .9rem; font-weight: 700; }
+        .pestana:hover { background: rgba(255, 255, 255, .1); }
+        .pestana[aria-pressed="true"] { background: rgba(255, 255, 255, .22); border-color: var(--linea); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+        .pestana:focus-visible { outline: 2px solid var(--verde-claro); }
+        #lectorSC { position: fixed; left: 0; top: 0; opacity: .01; pointer-events: none; z-index: -1; }
+        #lectorSC iframe { position: absolute; width: 300px; height: 120px; border: 0; }
+        .etiqueta { display: block; font-size: .72rem; color: var(--suave); }
+
+        .btn-linea, .chip, .item-lista[aria-pressed="true"], .btn-icono:hover, .filtros .form-select {
+            border: 1px solid var(--linea);
+            background-color: rgba(8, 12, 10, .28);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+        }
+        .item-lista { border: 1px solid transparent; border-radius: 14px; }
+        .btn-linea, .btn-verde { border-radius: 20px; }
+        .btn-linea:hover { background-color: rgba(255, 255, 255, .16); }
+        .chip { border-radius: 20px; }
+        .filtros .form-select { border-radius: 20px; }
+        .form-select option { background: #1c211e; }
+        .form-control { border-radius: 20px; background: rgba(0, 0, 0, .32); border-color: var(--linea); }
+        .form-control:focus { background: rgba(0, 0, 0, .42); }
+        .form-control::placeholder { color: #c3cbc5; }
+        .modal .form-select { border-radius: 20px; background-color: rgba(0, 0, 0, .32); border-color: var(--linea); }
+        .btn-verde, .chip[aria-pressed="true"], #btnPlay, #btnPlay:hover {
+            background: linear-gradient(180deg, #6be595, #1db954 60%);
+            border: 1px solid rgba(255, 255, 255, .45);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 6px 18px rgba(29, 185, 84, .35);
+        }
+        .btn-verde:hover, .btn-verde:focus-visible { background: linear-gradient(180deg, #8df0af, #2bd467 60%); }
+
+        .player-bar { inset: auto 16px 16px; padding: 12px 20px; border-radius: 30px; grid-template-areas: "info audio acciones" "sc sc sc"; gap: 8px 24px; }
+        .player-info img { border-radius: 14px; }
+        .barra::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--verde-claro) var(--avance), rgba(255, 255, 255, .28) var(--avance)); }
+        .barra::-moz-range-track { background: linear-gradient(to right, var(--verde-claro) var(--avance), rgba(255, 255, 255, .28) var(--avance)); }
+        #playerTitle a { color: inherit; text-decoration: none; }
+        #playerTitle a:hover { text-decoration: underline; }
+        #marcoSC { grid-area: sc; height: 28px; padding: 4px 8px; border-radius: 14px; background: rgba(255, 255, 255, .82); }
+        #marcoSC[hidden] { display: none; }
+        #marcoSC iframe { display: block; width: 100%; height: 20px; border: 0; color-scheme: light; }
+
+        @media (max-width: 860px) {
+            .cabecera { top: 8px; margin: 0 10px; padding: 8px 8px 8px 18px; }
+            .estructura { padding: 0 10px; gap: 0; }
+            .lateral, .con-reproductor .lateral { position: static; margin-top: 12px; max-height: none; padding: 14px; }
+            #cancionesLista { max-height: 230px; overflow-y: auto; }
+            .buscador { padding: 16px; }
+            .con-reproductor { padding-bottom: 230px; }
+            .player-bar { inset: auto 8px 8px; padding: 10px 14px; border-radius: 26px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "info" "audio" "acciones" "sc"; gap: 4px; }
+            .player-info { padding-right: 40px; }
+            .player-acciones { justify-content: space-around; }
+            #btnCerrarPlayer { position: absolute; top: 10px; right: 10px; }
+        }
+        @media (prefers-reduced-transparency: reduce) {
+            .cabecera, .modal-content, .player-bar { background: #161a18; -webkit-backdrop-filter: none; backdrop-filter: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
 </head>
 <body>
 
-<!-- PERFIL -->
-<div class="profile-area">
-    <div id="userProfile" class="profile-badge"></div>
+<!-- ICONOS -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.3-8.5 11.2-8.5 11.2z"/></symbol>
+    <symbol id="i-aleatorio" viewBox="0 0 24 24"><path d="M3 6h3.5c5 0 6 12 11 12H21M3 18h3.5c1.8 0 3-1.500 4-3.400M13.500 9.400c1-1.900 2.200-3.400 4-3.400H21M18 3l3 3-3 3M18 15l3 3-3 3"/></symbol>
+    <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14" /></symbol>
+    <symbol id="i-siguiente" viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></symbol>
+    <symbol id="i-letra" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h9"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="4"/></symbol>
+    <symbol id="i-volumen" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-silencio" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></symbol>
+    <symbol id="i-basura" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="liquido" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="cabecera">
+    <h1>My Private Studio</h1>
+    <div id="userProfile"></div>
+</header>
+
+<div class="estructura">
+    <aside class="lateral">
+        <div class="lateral-fijo">
+            <div class="lateral-titulo">
+                <h2>Tus listas</h2>
+                <button id="btnNuevaLista" type="button" class="btn-icono" aria-label="Crear lista" title="Crear lista"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+            </div>
+            <div id="navListas"></div>
+            <div class="lateral-titulo">
+                <h2 id="nombreLista"></h2>
+                <button id="btnRenombrar" type="button" class="btn-icono" aria-label="Cambiar nombre de la lista" title="Cambiar nombre"><svg class="icono" aria-hidden="true"><use href="#i-lapiz"/></svg></button>
+                <button id="btnBorrarLista" type="button" class="btn-icono" aria-label="Borrar lista" title="Borrar lista"><svg class="icono" aria-hidden="true"><use href="#i-basura"/></svg></button>
+            </div>
+            <button id="btnAleatorio" type="button" class="btn btn-linea w-100 mb-3 d-none">
+                <svg class="icono me-1" aria-hidden="true"><use href="#i-aleatorio"/></svg> Aleatorio
+            </button>
+            <div id="cancionesLista"></div>
+        </div>
+    </aside>
+
+    <main class="principal">
+        <form id="formBusqueda" class="buscador">
+            <label for="inputBusqueda">Busca una canción o un artista</label>
+            <div class="input-group">
+                <input type="search" id="inputBusqueda" class="form-control" placeholder="Ej: Maelo Ruiz, Aventura, Regálame una noche" autocomplete="off">
+                <button type="submit" class="btn btn-verde px-4">Buscar</button>
+            </div>
+        </form>
+
+        <div class="pestanas" role="group" aria-label="Qué escuchar">
+            <button type="button" class="pestana" data-vista="completas">Canciones completas</button>
+            <button type="button" class="pestana" data-vista="top">Top por país</button>
+        </div>
+        <div id="filtrosTop" class="filtros">
+            <select id="pais" class="form-select" aria-label="País"></select>
+            <div id="generos" role="group" aria-label="Género"></div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-4">
+            <h2 id="tituloSeccion" class="h4 fw-bold mb-0 text-break"></h2>
+            <div class="d-flex align-items-baseline gap-3 small">
+                <span id="notaSeccion" class="suave"></span>
+                <button id="btnQuitarBusqueda" type="button" class="btn btn-sm btn-linea d-none">Quitar búsqueda</button>
+            </div>
+        </div>
+        <div id="gridCanciones" aria-live="polite"></div>
+    </main>
 </div>
 
-<div class="container-fluid p-0">
-    <div class="row g-0">
-        
-        <!-- SIDEBAR IZQUIERDO -->
-        <div class="col-12 col-md-4 col-lg-3 sidebar-container mt-5 mt-md-0">
-            <div class="sticky-md-top pt-md-5">
-                <h4 class="mb-2 fw-bold text-uppercase tracking-wider fs-5 d-flex align-items-center gap-2">
-                    <span class="text-danger">❤️</span> Tus Me Gusta
-                </h4>
-                
-                <!-- Botón de Reproducción Aleatoria -->
-                <button id="btnShuffleFavs" class="btn btn-sm btn-dark border-secondary rounded-pill w-100 mb-3 py-2 fw-bold text-white d-flex align-items-center justify-content-center gap-2" style="transition: 0.2s; display: none;">
-                    <span>🔀</span> Aleatorio
-                </button>
-                
-                <!-- Contenedor dinámico de favoritos -->
-                <div id="sidebarMeGusta" class="favorites-sidebar-scroll d-flex flex-column gap-2">
-                    <!-- Las canciones favoritas se inyectan aquí -->
-                </div>
-            </div>
-        </div>
+<div id="lectorSC" aria-hidden="true"></div>
 
-        <!-- CONTENIDO PRINCIPAL -->
-        <div class="col-12 col-md-8 col-lg-9 py-5 px-3 px-md-5">
-            <div class="text-center mb-5 mt-4">
-                <h1 class="display-4">🎧 My Private Studio</h1>
-                <p class="text-secondary">Conectado a la red de Apple Music</p>
+<!-- NOMBRE -->
+<div class="modal fade" id="modalRegistro" tabindex="-1" aria-labelledby="tituloRegistro" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="formRegistroLocal" class="modal-content">
+            <div class="modal-header border-0">
+                <h2 id="tituloRegistro" class="modal-title h5 fw-bold">Tu nombre</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-
-            <!-- SECCIÓN DE BÚSQUEDA -->
-            <div class="row justify-content-center mb-5">
-                <div class="col-12 col-xl-10 search-container">
-                    <h3 class="h6 mb-3 text-center text-uppercase fw-bold text-success">Busca canciones, artistas o álbumes</h3>
-                    <div class="input-group">
-                        <input type="text" id="inputBusqueda" class="form-control" placeholder="Ej: Alvaro Diaz, Dillom, Duki...">
-                        <button class="btn btn-custom px-4" id="btnBuscar">BUSCAR</button>
-                    </div>
-                </div>
+            <div class="modal-body pt-0">
+                <label for="nombreUsuario" class="form-label">¿Cómo te llamas?</label>
+                <input type="text" id="nombreUsuario" class="form-control" maxlength="40" required>
+                <p class="suave small mt-2 mb-3">Se guarda solo en este navegador.</p>
+                <button type="submit" class="btn btn-verde w-100">Guardar</button>
             </div>
-
-            <!-- ÁREA PRINCIPAL DE CANCIONES (Top / Busquedas) -->
-            <div class="d-flex justify-content-between align-items-center mb-4 border-start border-success border-4 ps-3">
-                <h3 id="tituloSeccion" class="mb-0 fw-bold">TOP GLOBAL</h3>
-            </div>
-            
-            <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-4 mb-5" id="gridCanciones"></div>
-        </div>
-
+        </form>
     </div>
 </div>
 
-<!-- MODAL DE REGISTRO -->
-<div class="modal fade" id="modalRegistro" tabindex="-1" aria-hidden="true">
+<!-- CREAR O RENOMBRAR LISTA -->
+<div class="modal fade" id="modalLista" tabindex="-1" aria-labelledby="tituloModalLista" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content p-3">
+        <form id="formLista" class="modal-content">
             <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold text-success">Crear Perfil</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h2 id="tituloModalLista" class="modal-title h5 fw-bold"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-body">
-                <form id="formRegistroLocal">
-                    <div class="mb-3">
-                        <label class="form-label text-secondary">¿Cómo te llamas?</label>
-                        <input type="text" id="nombreUsuario" class="form-control rounded" placeholder="Ej: Ronald Solis" required>
+            <div class="modal-body pt-0">
+                <label for="inputLista" class="form-label">Nombre de la lista</label>
+                <input type="text" id="inputLista" class="form-control" maxlength="40" autocomplete="off" required>
+                <p id="errorLista" class="small text-warning mt-2 mb-0" role="alert"></p>
+                <button type="submit" class="btn btn-verde w-100 mt-3">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- BORRAR LISTA -->
+<div class="modal fade" id="modalBorrar" tabindex="-1" aria-labelledby="tituloBorrar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0"><h2 id="tituloBorrar" class="modal-title h5 fw-bold text-break"></h2></div>
+            <div class="modal-body py-0">Se quitará la lista con sus canciones. No se puede deshacer.</div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-linea" data-bs-dismiss="modal">Cancelar</button>
+                <button id="btnConfirmarBorrar" type="button" class="btn btn-danger fw-bold">Borrar lista</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AGREGAR A LISTA -->
+<div class="modal fade" id="modalAgregar" tabindex="-1" aria-labelledby="tituloAgregar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <div>
+                    <h2 id="tituloAgregar" class="modal-title h5 fw-bold">Agregar a una lista</h2>
+                    <span id="cancionAgregar" class="suave small"></span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body pt-0">
+                <div id="opcionesListas" class="mb-3"></div>
+                <form id="formAgregarNueva">
+                    <label for="inputAgregarNueva" class="form-label">Crear una lista nueva</label>
+                    <div class="input-group">
+                        <input type="text" id="inputAgregarNueva" class="form-control" maxlength="40" autocomplete="off" required>
+                        <button type="submit" class="btn btn-verde">Crear</button>
                     </div>
-                    <button type="submit" class="btn btn-custom w-100 rounded py-2 mt-2">ENTRAR AL STUDIO</button>
+                    <p id="errorAgregar" class="small text-warning mt-2 mb-0" role="alert"></p>
                 </form>
             </div>
         </div>
     </div>
 </div>
 
-<!-- MODAL DE LETRAS -->
-<div class="modal fade" id="modalLetras" tabindex="-1" aria-hidden="true">
+<!-- LETRAS -->
+<div class="modal fade" id="modalLetras" tabindex="-1" aria-labelledby="letraTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content p-3">
-            <div class="modal-header border-0">
+        <div class="modal-content">
+            <div class="modal-header">
                 <div>
-                    <h5 id="letraTitulo" class="modal-title fw-bold text-success mb-0">Letra de la canción</h5>
-                    <small id="letraArtista" class="text-secondary"></small>
+                    <h2 id="letraTitulo" class="modal-title h5 fw-bold"></h2>
+                    <span id="letraArtista" class="suave small"></span>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-body lyrics-body text-center" id="letraContenido"></div>
+            <div class="modal-body lyrics-body" id="letraContenido"></div>
         </div>
     </div>
 </div>
 
-<!-- REPRODUCTOR DE AUDIO FLOTANTE -->
-<div id="stickyPlayer" class="player-bar fixed-bottom" style="display: none;">
-    <div class="container py-3 d-flex align-items-center justify-content-between">
-        
-        <!-- Info Izquierda -->
-        <div class="d-flex align-items-center" style="width: 30%; min-width: 200px;">
-            <img id="playerImg" src="" alt="Portada" class="rounded me-3 shadow" style="width: 60px; height: 60px; object-fit: cover;">
-            <div>
-                <h6 id="playerTitle" class="mb-0 text-white fw-bold text-truncate" style="font-size: 0.95rem; max-width: 180px;">Título</h6>
-                <small id="playerArtist" class="text-success fw-bold text-truncate" style="font-size: 0.8rem; display: block; max-width: 180px;">Artista</small>
-            </div>
-        </div>
-
-        <!-- Controles Centrales -->
-        <div class="flex-grow-1 px-2 text-center d-flex align-items-center justify-content-center controles-player">
-            <button id="btnPrev" class="btn btn-link text-white text-decoration-none fs-3 p-0 mx-2">⏮</button>
-            <audio id="audioElement" controls autoplay class="mx-2" style="max-height: 40px; width: 100%; max-width: 350px;">
-                Tu navegador no soporta el elemento de audio.
-            </audio>
-            <button id="btnNext" class="btn btn-link text-white text-decoration-none fs-3 p-0 mx-2">⏭</button>
-        </div>
-
-        <!-- Herramientas Derecha -->
-        <div class="d-flex align-items-center justify-content-end gap-3" style="width: 30%;">
-            <button id="btnLetra" class="btn btn-dark btn-sm rounded-circle text-white border-secondary fs-5" title="Ver Letra" style="width: 40px; height: 40px;">🎤</button>
-            <button id="btnLike" class="btn btn-dark btn-sm rounded-circle text-white border-secondary fs-5" title="Me Gusta" style="width: 40px; height: 40px;">🖤</button>
-            <button class="btn btn-sm btn-outline-secondary border-0 fs-5" id="btnCerrarPlayer">✖</button>
+<!-- REPRODUCTOR -->
+<section id="stickyPlayer" class="player-bar" aria-label="Reproductor" hidden>
+    <div class="player-info">
+        <img id="playerImg" alt="">
+        <div>
+            <div id="playerTitle"></div>
+            <div id="playerArtist"></div>
         </div>
     </div>
-</div>
+    <div class="player-audio">
+        <button id="btnPrev" type="button" class="btn-icono" aria-label="Anterior" title="Anterior"><svg class="icono" aria-hidden="true"><use href="#i-anterior"/></svg></button>
+        <button id="btnPlay" type="button" class="btn-icono" aria-label="Reproducir"><svg class="icono" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button id="btnNext" type="button" class="btn-icono" aria-label="Siguiente" title="Siguiente"><svg class="icono" aria-hidden="true"><use href="#i-siguiente"/></svg></button>
+        <span id="tiempoActual" class="tiempo">0:00</span>
+        <input id="barraTiempo" class="barra" type="range" min="0" max="30" step="0.1" value="0" aria-label="Avance de la canción">
+        <span id="tiempoTotal" class="tiempo">0:30</span>
+        <audio id="audioElement"></audio>
+    </div>
+    <div class="player-acciones">
+        <div class="volumen">
+            <button id="btnSilencio" type="button" class="btn-icono" aria-label="Silenciar"><svg class="icono" aria-hidden="true"><use href="#i-volumen"/></svg></button>
+            <input id="barraVolumen" class="barra" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen">
+        </div>
+        <button id="btnLetra" type="button" class="btn-icono" aria-label="Ver letra" title="Ver letra"><svg class="icono" aria-hidden="true"><use href="#i-letra"/></svg></button>
+        <button id="btnAgregar" type="button" class="btn-icono" aria-label="Agregar a una lista" title="Agregar a una lista"><svg class="icono" aria-hidden="true"><use href="#i-mas"/></svg></button>
+        <button id="btnLike" type="button" class="btn-icono" aria-label="Me gusta" title="Me gusta" aria-pressed="false"><svg class="icono" aria-hidden="true"><use href="#i-corazon"/></svg></button>
+        <button id="btnCerrarPlayer" type="button" class="btn-icono" aria-label="Cerrar reproductor" title="Cerrar"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <div id="marcoSC" hidden></div>
+</section>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://w.soundcloud.com/player/api.js"></script>
 
 <script>
-    let playlistActual = [];
-    let indiceActual = 0;
-    let favoritosList = JSON.parse(localStorage.getItem('misMeGustaRonald')) || [];
-    let listaActivaEnReproductor = "main"; 
+$(function () {
+    const CLAVE_FAVORITOS = 'misMeGustaRonald';
+    const CLAVE_NOMBRE = 'nombreMusichub';
+    const CLAVE_LISTAS = 'musicHubListas';
+    const CLAVE_PAIS = 'musicHubPais';
+    const CLAVE_VOLUMEN = 'musicHubVolumen';
+    const PAISES = { ec: 'Ecuador', co: 'Colombia', ar: 'Argentina', mx: 'México', cl: 'Chile', pe: 'Perú', es: 'España', us: 'Estados Unidos' };
+    const GENEROS = [ // números de género de Apple
+        ['', 'Todos'], ['1119', 'Reguetón y urbano'], ['1117', 'Pop latino'], ['14', 'Pop'], ['21', 'Rock'],
+        ['1121', 'Rock en español'], ['1124', 'Salsa y tropical'], ['18', 'Hip-hop'], ['7', 'Electrónica']
+    ];
+    const audio = document.getElementById('audioElement');
 
-    $(document).ready(function() {
+    let playlistActual = [];   // lo que se ve en la cuadrícula
+    let favoritos = leerCanciones(leer(CLAVE_FAVORITOS));
+    let listas = leerListas(); // [{ id, nombre, canciones }]
+    let listaVisible = 'favoritos';
+    let pais = PAISES[localStorage.getItem(CLAVE_PAIS)] ? localStorage.getItem(CLAVE_PAIS) : 'ec';
+    let genero = '';
+    let vista = 'completas';   // 'completas' (SoundCloud) o 'top' (Apple)
+    let busquedaActual = '';
+    let cola = [];             // copia de la lista que se está reproduciendo
+    let posicion = 0;
+    let trackActual = null;    // la canción que suena, pase lo que pase con las listas
+    let peticionLista = null;
+    let peticionLetra = null;
+    let numeroPeticion = 0;
 
-        verificarSesion();
-        cargarGridFavoritos();
+    function leer(clave) {
+        try { return JSON.parse(localStorage.getItem(clave)); } catch (e) { return null; }
+    }
+    function leerCanciones(datos) {
+        return Array.isArray(datos) ? datos.filter(t => t && t.audio) : [];
+    }
+    function leerListas() {
+        const datos = leer(CLAVE_LISTAS);
+        return (Array.isArray(datos) ? datos : []).filter(l => l && l.id && l.nombre)
+            .map(l => ({ id: String(l.id), nombre: String(l.nombre), canciones: leerCanciones(l.canciones) }));
+    }
+    function guardarListas() {
+        localStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos));
+        localStorage.setItem(CLAVE_LISTAS, JSON.stringify(listas));
+    }
+    const aTiempo = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const modal = selector => bootstrap.Modal.getOrCreateInstance(selector);
+    const icono = nombre => `<svg class="icono" aria-hidden="true"><use href="#i-${nombre}"/></svg>`;
 
-        function verificarSesion() {
-            let usuarioGuardado = localStorage.getItem('nombreMusichub');
-            if (usuarioGuardado) {
-                $('#userProfile').html(`
-                    <span class="fw-bold text-success">🟢 Hola, ${usuarioGuardado}</span>
-                    <button class="btn btn-sm btn-outline-danger border-0 p-0 px-1 ms-2" id="btnCerrarSesion" style="font-size: 0.75rem;">Salir</button>
-                `);
-                $('#tituloSeccion').text(`RECOMENDACIONES PARA TI`);
-            } else {
-                $('#userProfile').html(`
-                    <span class="text-secondary">👤 Invitado</span>
-                    <button class="btn btn-sm btn-custom rounded-pill px-3 ms-2" data-bs-toggle="modal" data-bs-target="#modalRegistro" style="font-size:0.8rem;">Iniciar Sesión</button>
-                `);
-                $('#tituloSeccion').text("TOP HITS GLOBALES");
-            }
-            cargarTopItunesGlobal();
+    // ----------------- NOMBRE -----------------
+    function mostrarPerfil() {
+        const nombre = localStorage.getItem(CLAVE_NOMBRE);
+        const $perfil = $('#userProfile').empty();
+        if (nombre) {
+            $perfil.append(
+                $('<span class="nombre">').text('Hola, ' + nombre),
+                $('<button type="button" class="btn btn-sm btn-linea" id="btnCerrarSesion">').text('Salir')
+            );
+        } else {
+            $perfil.append(
+                $('<button type="button" class="btn btn-sm btn-linea" data-bs-toggle="modal" data-bs-target="#modalRegistro">').text('Poner mi nombre')
+            );
         }
+    }
 
-        $('#formRegistroLocal').on('submit', function(e) {
-            e.preventDefault();
-            let nombre = $('#nombreUsuario').val().trim();
-            if (nombre !== "") {
-                localStorage.setItem('nombreMusichub', nombre);
-                bootstrap.Modal.getInstance(document.getElementById('modalRegistro')).hide();
-                verificarSesion();
-            }
-        });
-
-        $(document).on('click', '#btnCerrarSesion', function() {
-            localStorage.removeItem('nombreMusichub');
-            verificarSesion();
-        });
-
-        // ----------------- CARGA DE DATOS PRINCIPALES -----------------
-        function renderizarPlaylist(canciones, esBusqueda = false) {
-            $('#gridCanciones').empty();
-            playlistActual = [];
-
-            if (canciones.length === 0) {
-                $('#gridCanciones').html('<div class="col-12 text-center text-warning">No encontramos resultados.</div>');
-                return;
-            }
-
-            canciones.forEach((item) => {
-                let titulo, artista, album, imgUrl, previewAudio;
-
-                if (esBusqueda) {
-                    titulo = item.trackName;
-                    artista = item.artistName;
-                    album = item.collectionName || "Single";
-                    imgUrl = item.artworkUrl100.replace('100x100', '400x400');
-                    previewAudio = item.previewUrl;
-                } else {
-                    titulo = item['im:name'].label;
-                    artista = item['im:artist'].label;
-                    album = "Top Hit";
-                    imgUrl = item['im:image'][2].label.replace('100x100', '400x400');
-                    let audioObj = item.link.find(l => l.attributes && l.attributes.type && l.attributes.type.includes('audio'));
-                    previewAudio = audioObj ? audioObj.attributes.href : null;
-                }
-
-                if (previewAudio) {
-                    playlistActual.push({ titulo, artista, album, img: imgUrl, audio: previewAudio });
-                    let currentIdx = playlistActual.length - 1;
-
-                    let card = `
-                        <div class="col">
-                            <div class="cancion play-track" data-origin="main" data-index="${currentIdx}">
-                                <img src="${imgUrl}" alt="${titulo}">
-                                <div class="titulo-cancion">${titulo}</div>
-                                <div class="artista-cancion">${artista}</div>
-                                <div class="album-cancion">💿 ${album}</div>
-                            </div>
-                        </div>
-                    `;
-                    $('#gridCanciones').append(card);
-                }
-            });
-        }
-
-        function cargarTopItunesGlobal() {
-            $('#gridCanciones').html('<div class="col-12 text-center text-success fw-bold">Cargando éxitos...</div>');
-            $.ajax({
-                url: 'https://itunes.apple.com/us/rss/topsongs/limit=20/json',
-                type: 'GET',
-                dataType: 'json',
-                success: function(response) {
-                    renderizarPlaylist(response.feed.entry, false);
-                }
-            });
-        }
-
-        // BUSCADOR
-        $('#btnBuscar').on('click', function() {
-            let busqueda = $('#inputBusqueda').val().trim();
-            if (busqueda !== "") {
-                $('#tituloSeccion').text(`RESULTADOS PARA: "${busqueda.toUpperCase()}"`);
-                $('#gridCanciones').html('<div class="col-12 text-center"><div class="spinner-border text-success" role="status"></div></div>');
-                $.ajax({
-                    url: `https://itunes.apple.com/search?term=${encodeURIComponent(busqueda)}&limit=24&media=music&entity=song`,
-                    type: 'GET',
-                    dataType: 'json',
-                    success: function(data) {
-                        renderizarPlaylist(data.results, true);
-                    }
-                });
-            }
-        });
-
-        $('#inputBusqueda').on('keypress', function(e) { if (e.which === 13) $('#btnBuscar').click(); });
-
-        // ----------------- CONTROLADOR DE REPRODUCCIÓN -----------------
-        function reproducirCancion(index, origen = listaActivaEnReproductor) {
-            listaActivaEnReproductor = origen;
-            let lista = (listaActivaEnReproductor === "favoritos") ? favoritosList : playlistActual;
-
-            if (index < 0 || index >= lista.length) return;
-            indiceActual = index;
-            let track = lista[indiceActual];
-
-            // Limpiar estados visuales activos previos
-            $('.cancion').removeClass('reproduciendo border-success border-2');
-            
-            // Marcar visualmente el item actual sonando
-            $(`.cancion[data-origin="${listaActivaEnReproductor}"][data-index="${indiceActual}"]`).addClass('reproduciendo border-success border-2');
-
-            // Cargar datos al reproductor flotante
-            $('#playerImg').attr('src', track.img);
-            $('#playerTitle').text(track.titulo);
-            $('#playerArtist').text(track.artista);
-            $('#audioElement').attr('src', track.audio);
-            
-            actualizarIconoHeart(track);
-
-            $('#stickyPlayer').fadeIn();
-            $('#audioElement')[0].play();
-        }
-
-        $(document).on('click', '.play-track', function() {
-            let idx = parseInt($(this).data('index'));
-            let origin = $(this).data('origin');
-            reproducirCancion(idx, origin);
-        });
-
-        $('#btnNext').on('click', function() {
-            let lista = (listaActivaEnReproductor === "favoritos") ? favoritosList : playlistActual;
-            let sig = indiceActual + 1;
-            if (sig >= lista.length) sig = 0;
-            reproducirCancion(sig);
-        });
-
-        $('#btnPrev').on('click', function() {
-            let lista = (listaActivaEnReproductor === "favoritos") ? favoritosList : playlistActual;
-            let ant = indiceActual - 1;
-            if (ant < 0) ant = lista.length - 1;
-            reproducirCancion(ant);
-        });
-
-        $('#audioElement').on('ended', function() { $('#btnNext').click(); });
-
-        // ----------------- MANEJO DE FAVORITOS EN SIDEBAR -----------------
-        function actualizarIconoHeart(track) {
-            let existe = favoritosList.some(f => f.audio === track.audio);
-            if (existe) {
-                $('#btnLike').text('❤️').removeClass('btn-dark').addClass('btn-outline-danger');
-            } else {
-                $('#btnLike').text('🖤').removeClass('btn-outline-danger').addClass('btn-dark');
-            }
-        }
-
-        $('#btnLike').on('click', function() {
-            let lista = (listaActivaEnReproductor === "favoritos") ? favoritosList : playlistActual;
-            let trackActual = lista[indiceActual];
-
-            let indexFav = favoritosList.findIndex(f => f.audio === trackActual.audio);
-
-            if (indexFav > -1) {
-                favoritosList.splice(indexFav, 1);
-                if(listaActivaEnReproductor === "favoritos" && indiceActual >= favoritosList.length) {
-                    indiceActual = 0;
-                }
-            } else {
-                favoritosList.push(trackActual);
-            }
-
-            localStorage.setItem('misMeGustaRonald', JSON.stringify(favoritosList));
-            actualizarIconoHeart(trackActual);
-            cargarGridFavoritos();
-        });
-
-        function cargarGridFavoritos() {
-            $('#sidebarMeGusta').empty();
-            
-            if (favoritosList.length === 0) {
-                $('#sidebarMeGusta').html('<p class="text-secondary small ps-2">Las canciones que te gusten aparecerán aquí.</p>');
-                $('#btnShuffleFavs').hide();
-                return;
-            }
-
-            $('#btnShuffleFavs').show();
-            favoritosList.forEach((track, index) => {
-                let card = `
-                    <div class="cancion mini play-track" data-origin="favoritos" data-index="${index}">
-                        <img src="${track.img}" alt="${track.titulo}">
-                        <div class="info-mini">
-                            <div class="titulo-cancion text-truncate m-0">${track.titulo}</div>
-                            <div class="artista-cancion text-truncate small">${track.artista}</div>
-                        </div>
-                    </div>
-                `;
-                $('#sidebarMeGusta').append(card);
-            });
-        }
-
-        // LÓGICA DE REPRODUCCIÓN ALEATORIA
-        $('#btnShuffleFavs').on('click', function() {
-            if (favoritosList.length === 0) return;
-            // Genera un índice aleatorio basado en el total de canciones guardadas
-            let randomIdx = Math.floor(Math.random() * favoritosList.length);
-            reproducirCancion(randomIdx, "favoritos");
-        });
-
-        // ----------------- SISTEMA DE LETRAS -----------------
-        $('#btnLetra').on('click', function() {
-            let lista = (listaActivaEnReproductor === "favoritos") ? favoritosList : playlistActual;
-            let track = lista[indiceActual];
-
-            $('#letraTitulo').text(track.titulo);
-            $('#letraArtista').text(track.artista);
-            $('#letraContenido').html('<div class="spinner-border text-success" role="status"></div><p class="mt-2 text-secondary">Buscando letra...</p>');
-            
-            new bootstrap.Modal(document.getElementById('modalLetras')).show();
-
-            $.ajax({
-                url: `https://api.lyrics.ovh/v1/${encodeURIComponent(track.artista)}/${encodeURIComponent(track.titulo)}`,
-                type: 'GET',
-                dataType: 'json',
-                success: function(response) {
-                    if (response.lyrics && response.lyrics.trim() !== "") {
-                        $('#letraContenido').text(response.lyrics);
-                    } else {
-                        $('#letraContenido').html('<p class="text-warning">⚠️ Letra encontrada pero está vacía.</p>');
-                    }
-                },
-                error: function() {
-                    $('#letraContenido').html('<p class="text-danger">❌ Letra no disponible en los servidores públicos.</p>');
-                }
-            });
-        });
-
-        $('#btnCerrarPlayer').on('click', function() {
-            $('#audioElement')[0].pause();
-            $('#stickyPlayer').fadeOut();
-            $('.cancion').removeClass('reproduciendo border-success border-2');
-        });
-
+    $('#formRegistroLocal').on('submit', function (e) {
+        e.preventDefault();
+        const nombre = $('#nombreUsuario').val().trim();
+        if (!nombre) return;
+        localStorage.setItem(CLAVE_NOMBRE, nombre);
+        bootstrap.Modal.getOrCreateInstance('#modalRegistro').hide();
+        mostrarPerfil();
     });
+    $('#modalRegistro').on('shown.bs.modal', () => $('#nombreUsuario').trigger('focus'));
+    $(document).on('click', '#btnCerrarSesion', function () {
+        localStorage.removeItem(CLAVE_NOMBRE);
+        mostrarPerfil();
+    });
+
+    // ----------------- LISTAS -----------------
+    const portada = url => (url || '').replace(/\/\d+x\d+(bb)?\./, '/400x400bb.');
+
+    function desdeBusqueda(item) {
+        return {
+            titulo: item.trackName, artista: item.artistName, album: item.collectionName || 'Single',
+            img: portada(item.artworkUrl100), audio: item.previewUrl
+        };
+    }
+
+    function desdeTop(item) {
+        const enlace = [].concat(item.link || []).find(l => (l.attributes?.type || '').includes('audio'));
+        const imagenes = item['im:image'] || [];
+        return {
+            titulo: item['im:name']?.label, artista: item['im:artist']?.label,
+            album: item['im:collection']?.['im:name']?.label || '',
+            img: portada(imagenes[imagenes.length - 1]?.label), audio: enlace?.attributes.href
+        };
+    }
+
+    function crearTarjeta(track, indice, mini) {
+        const $info = $('<div class="info-mini">').append(
+            $('<span class="titulo-cancion">').text(track.titulo),
+            $('<span class="artista-cancion">').text(track.artista)
+        );
+        if (mini && track.fuente === 'soundcloud') $info.append($('<span class="etiqueta">').text('SoundCloud'));
+        if (!mini) $info.append($('<span class="album-cancion">').text(track.duracion ? `${aTiempo(track.duracion)} · SoundCloud` : track.album));
+        return $('<button type="button" class="cancion">')
+            .toggleClass('mini', mini)
+            .attr({ 'data-origen': mini ? 'lista' : 'main', 'data-indice': indice })
+            .data('audio', track.audio)
+            .append($('<img alt="" loading="lazy">').attr('src', track.img), $info);
+    }
+
+    function marcarActiva() {
+        $('.cancion').each(function () {
+            $(this).toggleClass('reproduciendo', !!trackActual && [trackActual.audio, trackActual.deApple].includes($(this).data('audio')));
+        });
+    }
+
+    function mostrarEstado(texto, reintentar) {
+        const $estado = $('<div class="estado">').append($('<p class="mb-3">').text(texto));
+        if (reintentar) $estado.append($('<button type="button" class="btn btn-linea">').text('Reintentar').on('click', reintentar));
+        $('#gridCanciones').empty().append($estado);
+    }
+
+    function cargarLista(url, extraer, reintentar) {
+        if (peticionLista) peticionLista.abort();
+        playlistActual = [];
+        mostrarEstado('Cargando canciones...');
+        // JSONP: Apple a veces responde sin cabecera CORS y el navegador bloquea el JSON normal
+        // El nombre corto es necesario: Apple rechaza el que genera jQuery
+        const peticion = peticionLista = $.ajax({ url, dataType: 'jsonp', jsonpCallback: 'lista' + (++numeroPeticion), timeout: 15000 });
+        peticion.done(function (datos) {
+            if (peticion !== peticionLista) return;
+            playlistActual = extraer(datos).filter(t => t.audio && t.titulo);
+            if (!playlistActual.length) return mostrarEstado('No encontramos resultados.');
+            $('#gridCanciones').empty().append(playlistActual.map((t, i) => crearTarjeta(t, i, false)));
+            marcarActiva();
+        }).fail(function () {
+            if (peticion !== peticionLista) return;
+            mostrarEstado('No pudimos conectar con Apple Music. Revisa tu conexión e inténtalo de nuevo.', reintentar);
+        });
+    }
+
+    function cargarTop() {
+        const nombre = GENEROS.find(g => g[0] === genero)[1];
+        ponerTitulo(genero ? `${nombre} en ${PAISES[pais]}` : `Top de ${PAISES[pais]}`, 'Suenan completas las que encontremos en SoundCloud. El resto, 30 segundos.');
+        marcarGenero();
+        cargarLista(`https://itunes.apple.com/${pais}/rss/topsongs/limit=20/${genero ? `genre=${genero}/` : ''}json`,
+            d => [].concat(d.feed?.entry || []).map(desdeTop), cargarTop);
+    }
+
+    function ponerTitulo(titulo, nota) {
+        $('#tituloSeccion').text(titulo);
+        $('#notaSeccion').text(nota);
+        $('#btnQuitarBusqueda').toggleClass('d-none', !busquedaActual);
+    }
+
+    function marcarGenero() {
+        $('.chip').each(function () {
+            $(this).attr('aria-pressed', String($(this).attr('data-genero') === genero));
+        });
+    }
+
+    function abrirVista(nueva) {
+        vista = nueva;
+        busquedaActual = '';
+        $('#inputBusqueda').val('');
+        $('.pestana').each(function () { $(this).attr('aria-pressed', String($(this).attr('data-vista') === vista)); });
+        $('#filtrosTop').toggleClass('d-none', vista !== 'top');
+        if (peticionLista) peticionLista.abort();
+        peticionLista = null;
+        if (vista === 'top') cargarTop(); else mostrarCompletas();
+    }
+
+    $('#pais').append(Object.entries(PAISES).map(([codigo, nombre]) => $('<option>').val(codigo).text(nombre))).val(pais);
+    $('#generos').append(GENEROS.map(([id, nombre]) => $('<button type="button" class="chip">').attr('data-genero', id).text(nombre)));
+
+    $('#pais').on('change', function () {
+        pais = this.value;
+        localStorage.setItem(CLAVE_PAIS, pais);
+        cargarTop();
+    });
+    $('#generos').on('click', '.chip', function () {
+        genero = $(this).attr('data-genero');
+        cargarTop();
+    });
+    $('.pestana').on('click', function () { abrirVista($(this).attr('data-vista')); });
+    $('#btnQuitarBusqueda').on('click', () => abrirVista('completas'));
+    $('#formBusqueda').on('submit', function (e) {
+        e.preventDefault();
+        const termino = $('#inputBusqueda').val().trim();
+        if (!termino) return;
+        abrirVista('completas');
+        $('#inputBusqueda').val(termino);
+        busquedaActual = termino;
+        buscar(termino);
+    });
+
+    // ----------------- CATÁLOGO DE CANCIONES COMPLETAS (SoundCloud) -----------------
+    // Para sumar artistas o playlists a la portada, agrega aquí lo que va después de soundcloud.com/
+    const FUENTES = [
+        'maeloruiz-music',
+        'maeloruizoficial',
+        'user-554517496/sets/la-mejor-salsa-xitos-salsa-mix',
+        'carlos-aldahondo/sets/my-favorite-salsa',
+        'gruponiche',
+        'gruponiche-music',
+        'rauwalejandro',
+        'mary-886458987/sets/maelo-euiz',
+        'dillom',
+        'user-313829413/sets/trap-2026'
+    ];
+
+    const limpiar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/ +/g, ' ').trim();
+    const pegado = t => limpiar(t).replace(/ /g, '');
+    const lecturas = new Map(); // perfil -> promesa con sus canciones completas
+    let enCurso = 0;
+    const espera = [];
+
+    // Máximo tres lecturas a la vez para no recargar el navegador
+    async function conTurno(tarea) {
+        if (enCurso >= 3) await new Promise(seguir => espera.push(seguir));
+        enCurso++;
+        try { return await tarea(); } finally {
+            enCurso--;
+            if (espera.length) espera.shift()();
+        }
+    }
+
+    function desdeSC(c) {
+        return {
+            titulo: c.title, artista: c.user?.username || '', album: 'SoundCloud', duracion: Math.round(c.duration / 1000),
+            img: String(c.artwork_url || c.user?.avatar_url || '').replace('-large.', '-t500x500.'),
+            audio: 'https://api.soundcloud.com/tracks/' + c.id, enlace: c.permalink_url, fuente: 'soundcloud'
+        };
+    }
+    // Deja fuera los fragmentos, lo bloqueado y los audios muy cortos
+    const esCompleta = c => c.title && c.id && c.duration > 60000 && /^https:/.test(c.permalink_url || '')
+        && !['SNIP', 'BLOCK'].includes(c.policy) && !(c.full_duration - c.duration > 2000);
+
+    function leerPerfil(perfil) {
+        if (!lecturas.has(perfil)) lecturas.set(perfil, conTurno(() => new Promise(function (resolver) {
+            if (typeof SC === 'undefined' || !SC.Widget) return resolver([]);
+            const marco = document.createElement('iframe');
+            marco.title = 'Lector de SoundCloud';
+            marco.tabIndex = -1;
+            marco.src = 'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: 'https://soundcloud.com/' + perfil });
+            document.getElementById('lectorSC').append(marco);
+            const lector = SC.Widget(marco);
+            let ultimo = [], antes = -1, iguales = 0, vueltas = 0;
+            const terminar = function () {
+                clearTimeout(limite);
+                marco.remove();
+                resolver(ultimo.filter(esCompleta).map(desdeSC));
+            };
+            const limite = setTimeout(terminar, 15000);
+            // La lista llega por partes: se espera a que deje de crecer
+            const mirar = () => lector.getSounds(function (sonidos) {
+                ultimo = sonidos || [];
+                const listas = ultimo.filter(c => c.title).length;
+                iguales = listas === antes ? iguales + 1 : 0;
+                antes = listas;
+                if (iguales >= (listas === ultimo.length ? 3 : 7) || ++vueltas > 30) terminar();
+                else setTimeout(mirar, 300);
+            });
+            lector.bind(SC.Widget.Events.READY, mirar);
+        })));
+        return lecturas.get(perfil);
+    }
+
+    const perfiles = new Map(); // artista -> promesa con sus perfiles
+    function perfilesDe(artista) {
+        const junto = pegado(artista);
+        if (junto.length < 3 || junto.length > 40) return Promise.resolve([]);
+        if (!perfiles.has(junto)) {
+            const candidatos = [...new Set([junto + '-music', junto + 'oficial', junto + 'official', junto + 'music', junto, limpiar(artista).replace(/ /g, '-')])];
+            perfiles.set(junto, Promise.all(candidatos.map(perfil =>
+                fetch('https://soundcloud.com/oembed?' + new URLSearchParams({ format: 'json', url: 'https://soundcloud.com/' + perfil }), { signal: AbortSignal.timeout(8000) })
+                    .then(res => res.ok ? res.json() : null)
+                    .then(d => d && pegado(d.title).includes(junto) ? perfil : null)
+                    .catch(() => null)
+            )).then(lista => lista.filter(Boolean)));
+        }
+        return perfiles.get(junto);
+    }
+
+    async function cancionesDe(artista) {
+        const lista = await perfilesDe(artista);
+        return sinRepetir((await Promise.all(lista.map(leerPerfil))).flat());
+    }
+
+    function sinRepetir(canciones) {
+        const vistas = new Set();
+        return canciones.filter(function (t) {
+            const clave = pegado(t.titulo) + '|' + Math.round(t.duracion / 4);
+            if (vistas.has(t.audio) || vistas.has(clave)) return false;
+            vistas.add(t.audio).add(clave);
+            return true;
+        });
+    }
+
+    let catalogo = [];
+    let leyendoPortada = FUENTES.length;
+
+    function pintarCanciones(canciones) {
+        playlistActual = canciones;
+        $('#gridCanciones').empty().append(canciones.map((t, i) => crearTarjeta(t, i, false)));
+        marcarActiva();
+    }
+
+    function mostrarCompletas() {
+        ponerTitulo('Canciones completas', leyendoPortada ? 'Cargando más canciones...' : `${catalogo.length} canciones`);
+        if (catalogo.length) pintarCanciones(catalogo.slice());
+        else if (leyendoPortada) mostrarEstado('Cargando canciones...');
+        else mostrarEstado('No pudimos conectar con SoundCloud. Recarga la página para intentarlo de nuevo.');
+    }
+
+    function cargarPortada() {
+        FUENTES.forEach(async function (perfil) {
+            const canciones = (await leerPerfil(perfil)).filter(t => t.duracion < 900); // sin mezclas largas
+            leyendoPortada--;
+            const antes = catalogo.length;
+            catalogo = sinRepetir(catalogo.concat(canciones));
+            if (vista !== 'completas' || busquedaActual) return;
+            if (!antes || !catalogo.length) return mostrarCompletas();
+            // Se agregan al final, sin mover lo que ya se ve
+            playlistActual = catalogo.slice();
+            $('#gridCanciones').append(playlistActual.slice(antes).map((t, i) => crearTarjeta(t, antes + i, false)));
+            ponerTitulo('Canciones completas', leyendoPortada ? 'Cargando más canciones...' : `${catalogo.length} canciones`);
+            marcarActiva();
+        });
+    }
+
+    function pedirApple(termino) {
+        return $.ajax({
+            url: `https://itunes.apple.com/search?term=${encodeURIComponent(termino)}&country=${pais}&limit=24&media=music&entity=song`,
+            dataType: 'jsonp', jsonpCallback: 'lista' + (++numeroPeticion), timeout: 10000
+        }).then(d => (d.results || []).map(desdeBusqueda).filter(t => t.audio && t.titulo), () => []);
+    }
+    const primerArtista = nombre => String(nombre || '').split(/,| & | feat\.? | ft\.? | x | y su | con /i)[0].trim();
+
+    // Busca en lo ya cargado y en el perfil de SoundCloud de los artistas que coinciden
+    async function buscar(termino) {
+        const sigue = () => vista === 'completas' && busquedaActual === termino;
+        const palabras = limpiar(termino).split(' ').filter(Boolean);
+        const coincide = t => { const texto = limpiar(t.titulo + ' ' + t.artista); return palabras.every(p => texto.includes(p)); };
+        let encontradas = [], apple = [], terminada = false;
+        const contar = () => ponerTitulo(`Resultados para "${termino}"`, encontradas.length === 1 ? '1 canción completa' : `${encontradas.length} canciones completas`);
+        const sumar = function (canciones) {
+            const antes = encontradas.length;
+            encontradas = sinRepetir(encontradas.concat(canciones));
+            if (!sigue() || encontradas.length === antes) return;
+            pintarCanciones(encontradas.slice());
+            if (terminada) contar(); // llegó algo después del límite de espera
+        };
+        ponerTitulo(`Resultados para "${termino}"`, 'Buscando canciones completas...');
+        mostrarEstado('Buscando canciones completas...');
+        sumar([...catalogo, ...(await todoLoLeido())].filter(coincide));
+
+        const deArtista = async function (artista) {
+            const canciones = await cancionesDe(artista);
+            // Si buscaste al artista, van todas las suyas; si no, solo las que coinciden
+            sumar(palabras.every(p => limpiar(artista).split(' ').includes(p)) ? canciones : canciones.filter(coincide));
+        };
+        const porApple = async function () {
+            apple = await pedirApple(termino);
+            const artistas = [...new Set(apple.map(t => primerArtista(t.artista)))].filter(a => pegado(a) !== pegado(termino)).slice(0, 3);
+            await Promise.all(artistas.map(deArtista));
+        };
+        await Promise.race([Promise.all([deArtista(termino), porApple()]), new Promise(listo => setTimeout(listo, 10000))]);
+
+        terminada = true;
+        if (!sigue()) return;
+        if (encontradas.length) return contar();
+        ponerTitulo(`Resultados para "${termino}"`, '');
+        mostrarEstado(apple.length ? 'SoundCloud no tiene versiones completas de esta búsqueda. Puedes escuchar fragmentos de 30 segundos.' : 'No encontramos resultados.');
+        if (apple.length) {
+            $('#gridCanciones .estado').append($('<button type="button" class="btn btn-linea">').text('Ver fragmentos').on('click', function () {
+                ponerTitulo(`Resultados para "${termino}"`, 'Fragmentos de 30 segundos de Apple Music');
+                pintarCanciones(apple.map(t => ({ ...t, sinCompleta: true })));
+            }));
+        }
+    }
+    async function todoLoLeido() {
+        const listas = await Promise.all([...lecturas.values()].map(l => Promise.race([l, Promise.resolve([])])));
+        return listas.flat();
+    }
+
+    // Busca la versión completa de una canción de Apple
+    const VERSION = /\b(remix|cover|karaoke|live|en vivo|instrumental|slowed|reverb|sped|nightcore|mix|tribute|acapella)\b/;
+    async function versionCompleta(track) {
+        const nucleo = limpiar(track.titulo.replace(/[([].*?[)\]]/g, ' ').replace(/ (feat|ft)\.? .*/i, ' '));
+        const artista = primerArtista(track.artista);
+        if (nucleo.length < 2) return null;
+        const quiereVersion = VERSION.test(limpiar(track.titulo));
+        const canciones = [...await cancionesDe(artista), ...catalogo];
+        const hallada = canciones.find(function (t) {
+            const titulo = limpiar(t.titulo);
+            return ` ${titulo} `.includes(` ${nucleo} `) && pegado(t.titulo + t.artista).includes(pegado(artista))
+                && t.duracion < 900 && VERSION.test(titulo) === quiereVersion;
+        });
+        return hallada ? { ...hallada, deApple: track.audio } : null;
+    }
+
+    // ----------------- FONDO SEGÚN LA PORTADA -----------------
+    function aRgb(h, s, l) { // h en grados; s y l de 0 a 1
+        const f = n => {
+            const k = (n + h / 30) % 12;
+            return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        };
+        return [f(0), f(8), f(4)];
+    }
+
+    // Aclara todo lo posible sin que el texto blanco deje de leerse
+    function colorLegible(h, s, luzMaxima) {
+        let rgb;
+        for (let l = 0.6; l > 0.05; l -= 0.01) {
+            rgb = aRgb(h, s, l);
+            const [r, g, b] = rgb.map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+            if (0.2126 * r + 0.7152 * g + 0.0722 * b <= luzMaxima) break;
+        }
+        return `rgb(${rgb.map(c => Math.round(c * 255)).join(', ')})`;
+    }
+
+    function coloresDePortada(img) {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = lienzo.height = 32;
+        const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, 32, 32);
+        const px = ctx.getImageData(0, 0, 32, 32).data;
+        const grupos = Array.from({ length: 12 }, () => ({ peso: 0, x: 0, y: 0, sat: 0 }));
+        for (let i = 0; i < px.length; i += 4) {
+            const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+            const max = Math.max(r, g, b), dif = max - Math.min(r, g, b);
+            if (max < 0.15 || dif < 0.1) continue; // negros, blancos y grises no dan color
+            const h = 60 * (max === r ? ((g - b) / dif + 6) % 6 : max === g ? (b - r) / dif + 2 : (r - g) / dif + 4);
+            const grupo = grupos[Math.floor(h / 30) % 12], rad = h * Math.PI / 180;
+            grupo.peso += dif;
+            grupo.x += Math.cos(rad) * dif;
+            grupo.y += Math.sin(rad) * dif;
+            grupo.sat += dif * dif / max;
+        }
+        grupos.sort((a, b) => b.peso - a.peso);
+        const [uno, dos] = grupos;
+        if (uno.peso < 12) return [colorLegible(0, 0, 0.17), '#1a1a1a']; // portada en blanco y negro
+        const tono = g => (Math.atan2(g.y, g.x) * 180 / Math.PI + 360) % 360;
+        const sat = g => Math.min(0.6, Math.max(0.25, g.sat / g.peso));
+        const segundo = dos.peso > uno.peso * 0.15 ? dos : uno;
+        return [colorLegible(tono(uno), sat(uno), 0.17), colorLegible(tono(segundo), sat(segundo), 0.035)];
+    }
+
+    function pintarFondo(track) {
+        const estilo = document.body.style;
+        const normal = () => { estilo.removeProperty('--tono'); estilo.removeProperty('--tono-2'); };
+        if (!track) return normal();
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+            if (track !== trackActual) return;
+            try {
+                const [a, b] = coloresDePortada(img);
+                estilo.setProperty('--tono', a);
+                estilo.setProperty('--tono-2', b);
+            } catch (e) { normal(); }
+        };
+        img.onerror = () => { if (track === trackActual) normal(); };
+        img.src = (track.img || '').replace('400x400bb', '100x100bb');
+    }
+
+    // ----------------- REPRODUCCIÓN -----------------
+    let turnoRep = 0; // descarta búsquedas de canciones que ya no interesan
+
+    async function reproducir(lista, indice) {
+        if (!lista[indice]) return;
+        const turno = ++turnoRep;
+        if (lista !== cola) cola = lista.slice();
+        posicion = indice;
+        const pedida = cola[posicion];
+        mostrarCancion(pedida);
+        audio.pause();
+        audio.removeAttribute('src');
+        apagarSC();
+
+        if (!esSC(pedida) && !pedida.sinCompleta) {
+            avisar('Buscando la canción completa...');
+            const completa = await Promise.race([
+                versionCompleta(pedida).catch(() => null),
+                new Promise(listo => setTimeout(() => listo(null), 12000))
+            ]);
+            if (turno !== turnoRep) return;
+            if (completa) mostrarCancion(cola[posicion] = completa);
+            else avisar(`${pedida.artista} · fragmento de 30 s`);
+        }
+        if (esSC(trackActual)) return sonarSC(trackActual);
+        audio.src = trackActual.audio;
+        audio.play().catch(() => {}); // si el navegador bloquea el inicio, queda el botón de play
+    }
+
+    function mostrarCancion(track) {
+        trackActual = track;
+        $('#playerImg').attr('src', track.img);
+        $('#playerTitle').empty().append(esSC(track)
+            ? $('<a target="_blank" rel="noopener noreferrer" title="Abrir en SoundCloud">').attr('href', track.enlace).text(track.titulo)
+            : document.createTextNode(track.titulo));
+        avisar(track.artista);
+        $('#stickyPlayer').prop('hidden', false);
+        $('body').addClass('con-reproductor');
+        actualizarLike();
+        marcarActiva();
+        pintarFondo(track);
+        pintarTiempo(0, track.duracion || 0);
+        ponerSonando(false);
+    }
+
+    // ----------------- SOUNDCLOUD (reproductor oficial) -----------------
+    // El audio sale de su reproductor, que queda visible como una franja; nuestros botones lo manejan
+    const esSC = track => !!track && track.fuente === 'soundcloud';
+    const OPCIONES_SC = { auto_play: true, show_artwork: false, buying: false, sharing: false, download: false };
+    let widget = null;
+    let duracionSC = 0;
+    let cargandoSC = null; // canción que el reproductor está abriendo
+
+    function sonarSC(track) {
+        if (typeof SC === 'undefined' || !SC.Widget) return avisar('No se pudo conectar con SoundCloud');
+        $('#marcoSC').prop('hidden', false);
+        duracionSC = 0;
+        cargandoSC = track;
+        if (widget) {
+            widget.load(track.audio, { ...OPCIONES_SC, callback: () => listaSC(track) });
+            return;
+        }
+        const marco = document.createElement('iframe');
+        marco.title = 'Reproductor de SoundCloud';
+        marco.allow = 'autoplay; encrypted-media';
+        marco.src = 'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: track.audio, ...OPCIONES_SC });
+        document.getElementById('marcoSC').append(marco);
+        widget = SC.Widget(marco);
+        const E = SC.Widget.Events;
+        const siActiva = f => dato => { if (esSC(trackActual) && !cargandoSC) f(dato); };
+        widget.bind(E.READY, () => { if (cargandoSC) listaSC(cargandoSC); });
+        widget.bind(E.PLAY, siActiva(() => ponerSonando(true)));
+        widget.bind(E.PAUSE, siActiva(() => ponerSonando(false)));
+        widget.bind(E.PLAY_PROGRESS, siActiva(d => {
+            if (duracionSC) pintarTiempo(Math.min(d.currentPosition / 1000, duracionSC), duracionSC);
+        }));
+        widget.bind(E.FINISH, siActiva(() => mover(1)));
+        widget.bind(E.ERROR, () => { if (esSC(trackActual)) avisar('SoundCloud no pudo reproducir esta canción'); });
+    }
+
+    function listaSC(track) {
+        if (track !== trackActual) return widget.pause();
+        cargandoSC = null;
+        volumenSC();
+        widget.isPaused(pausada => { if (track === trackActual) ponerSonando(!pausada); });
+        widget.getCurrentSound(function (sonido) {
+            if (track !== trackActual) return;
+            if (!sonido || sonido.policy === 'BLOCK') return avisar('SoundCloud no permite reproducir esta canción aquí');
+            if (sonido.policy === 'SNIP' || sonido.full_duration - sonido.duration > 2000) {
+                avisar('SoundCloud solo ofrece un fragmento de esta canción');
+            }
+        });
+        widget.getDuration(function (ms) {
+            if (track !== trackActual) return;
+            duracionSC = ms / 1000;
+            pintarTiempo(0, duracionSC);
+        });
+    }
+
+    function apagarSC() {
+        cargandoSC = null;
+        if (widget) widget.pause();
+        $('#marcoSC').prop('hidden', true);
+    }
+    function volumenSC() {
+        if (widget) widget.setVolume(audio.muted ? 0 : Math.round(audio.volume * 100));
+    }
+    function avisar(texto) {
+        $('#playerArtist').text(texto).attr('title', texto);
+    }
+
+    function mover(paso) {
+        if (cola.length) reproducir(cola, (posicion + paso + cola.length) % cola.length);
+    }
+
+    $(document).on('click', '.cancion', function () {
+        reproducir($(this).attr('data-origen') === 'lista' ? cancionesVisibles() : playlistActual, Number($(this).attr('data-indice')));
+    });
+    $('#btnNext').on('click', () => mover(1));
+    $('#btnPrev').on('click', () => mover(-1));
+    $(audio).on('ended', () => mover(1));
+    $(audio).on('error', function () {
+        if (audio.getAttribute('src') && trackActual && !esSC(trackActual)) avisar('No se pudo reproducir esta canción');
+    });
+
+    function pintarBarra(barra, valor, maximo) {
+        barra.max = maximo;
+        barra.value = valor;
+        barra.style.setProperty('--avance', (maximo ? valor / maximo * 100 : 0) + '%');
+    }
+    function pintarTiempo(actual, total) {
+        const barra = document.getElementById('barraTiempo');
+        pintarBarra(barra, actual, total);
+        barra.setAttribute('aria-valuetext', `${aTiempo(actual)} de ${aTiempo(total)}`);
+        $('#tiempoActual').text(aTiempo(actual));
+        $('#tiempoTotal').text(aTiempo(total));
+    }
+    $(audio).on('timeupdate loadedmetadata', function () {
+        if (!esSC(trackActual) && Number.isFinite(audio.duration)) pintarTiempo(audio.currentTime, audio.duration);
+    });
+    $('#barraTiempo').on('input', function () {
+        if (esSC(trackActual)) {
+            if (!widget || !duracionSC) return;
+            widget.seekTo(Number(this.value) * 1000);
+            return pintarTiempo(Number(this.value), duracionSC);
+        }
+        if (!Number.isFinite(audio.duration)) return;
+        audio.currentTime = Number(this.value);
+        pintarTiempo(audio.currentTime, audio.duration);
+    });
+
+    let sonando = false;
+    function ponerSonando(valor) {
+        if (sonando === valor) return;
+        sonando = valor;
+        $('#btnPlay').attr('aria-label', sonando ? 'Pausar' : 'Reproducir').html(icono(sonando ? 'pausa' : 'play'));
+    }
+    $('#btnPlay').on('click', function () {
+        if (esSC(trackActual)) {
+            if (widget) widget[sonando ? 'pause' : 'play']();
+        } else if (!audio.getAttribute('src')) return; // aún se está buscando la canción
+        else if (audio.paused) audio.play().catch(() => {});
+        else audio.pause();
+    });
+    $(audio).on('play pause', function () {
+        if (!esSC(trackActual)) ponerSonando(!audio.paused);
+    });
+
+    function pintarVolumen() {
+        const callado = audio.muted || audio.volume === 0;
+        pintarBarra(document.getElementById('barraVolumen'), audio.muted ? 0 : audio.volume, 1);
+        $('#btnSilencio').attr('aria-label', callado ? 'Activar sonido' : 'Silenciar').html(icono(callado ? 'silencio' : 'volumen'));
+    }
+    $('#barraVolumen').on('input', function () {
+        audio.muted = false;
+        audio.volume = Number(this.value);
+        localStorage.setItem(CLAVE_VOLUMEN, this.value);
+    });
+    $('#btnSilencio').on('click', function () {
+        if (!audio.muted && audio.volume === 0) audio.volume = 1;
+        else audio.muted = !audio.muted;
+    });
+    $(audio).on('volumechange', function () {
+        pintarVolumen();
+        volumenSC();
+    });
+    const volumenGuardado = leer(CLAVE_VOLUMEN);
+    if (typeof volumenGuardado === 'number' && volumenGuardado >= 0 && volumenGuardado <= 1) audio.volume = volumenGuardado;
+    pintarVolumen();
+
+    $('#btnCerrarPlayer').on('click', function () {
+        turnoRep++;
+        audio.pause();
+        apagarSC();
+        trackActual = null;
+        ponerSonando(false);
+        $('#stickyPlayer').prop('hidden', true);
+        $('body').removeClass('con-reproductor');
+        pintarFondo(null);
+        marcarActiva();
+    });
+
+    // ----------------- FAVORITOS Y LISTAS -----------------
+    const tiene = (canciones, track) => canciones.some(t => t.audio === track.audio);
+
+    // Agrega la canción, o la quita si ya estaba
+    function alternar(canciones, track) {
+        const i = canciones.findIndex(t => t.audio === track.audio);
+        if (i > -1) canciones.splice(i, 1);
+        else canciones.push(track);
+        actualizarListas();
+    }
+
+    function cancionesVisibles() {
+        return listaVisible === 'favoritos' ? favoritos : listas.find(l => l.id === listaVisible).canciones;
+    }
+
+    function actualizarListas() {
+        guardarListas();
+        mostrarListas();
+        actualizarLike();
+    }
+
+    function actualizarLike() {
+        const guardada = !!trackActual && tiene(favoritos, trackActual);
+        $('#btnLike').attr({ 'aria-pressed': String(guardada), title: guardada ? 'Quitar de me gusta' : 'Me gusta' });
+    }
+
+    function mostrarListas() {
+        const todas = [{ id: 'favoritos', nombre: 'Tus me gusta', canciones: favoritos }, ...listas];
+        const visible = todas.find(l => l.id === listaVisible) || todas[0];
+        listaVisible = visible.id;
+        const propia = visible.id !== 'favoritos';
+
+        $('#navListas').empty().append(todas.map(l => $('<button type="button" class="item-lista">')
+            .attr({ 'data-lista': l.id, 'aria-pressed': String(l === visible) })
+            .append($('<span>').text(l.nombre), $('<span>').text(l.canciones.length))));
+        $('#nombreLista').text(visible.nombre);
+        $('#btnRenombrar, #btnBorrarLista').prop('hidden', !propia);
+        $('#btnAleatorio').toggleClass('d-none', !visible.canciones.length);
+
+        const $canciones = $('#cancionesLista').empty();
+        if (!visible.canciones.length) {
+            $canciones.append($('<p class="suave small mb-0">').text(propia
+                ? 'Lista vacía. Pon una canción y usa el botón + del reproductor.'
+                : 'Aquí aparecerán las canciones que te gusten.'));
+            return;
+        }
+        $canciones.append(visible.canciones.map((t, i) => $('<div class="fila">').append(
+            crearTarjeta(t, i, true),
+            $('<button type="button" class="btn-icono btn-quitar" title="Quitar de la lista">')
+                .attr({ 'aria-label': `Quitar ${t.titulo}`, 'data-indice': i }).html(icono('cerrar'))
+        )));
+        marcarActiva();
+    }
+
+    $('#navListas').on('click', '.item-lista', function () {
+        listaVisible = $(this).attr('data-lista');
+        mostrarListas();
+    });
+    $('#cancionesLista').on('click', '.btn-quitar', function () {
+        const canciones = cancionesVisibles();
+        alternar(canciones, canciones[Number($(this).attr('data-indice'))]);
+    });
+    $('#btnLike').on('click', function () {
+        if (trackActual) alternar(favoritos, trackActual);
+    });
+    $('#btnAleatorio').on('click', function () {
+        const mezcla = cancionesVisibles().slice();
+        for (let i = mezcla.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [mezcla[i], mezcla[j]] = [mezcla[j], mezcla[i]];
+        }
+        reproducir(mezcla, 0);
+    });
+
+    // Devuelve un mensaje si el nombre no sirve
+    function revisarNombre(nombre, idPropio) {
+        if (!nombre) return 'Escribe un nombre.';
+        const igual = n => n.toLowerCase() === nombre.toLowerCase();
+        return igual('Tus me gusta') || listas.some(l => l.id !== idPropio && igual(l.nombre)) ? 'Ya tienes una lista con ese nombre.' : '';
+    }
+    function crearLista(nombre, canciones) {
+        const lista = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nombre, canciones };
+        listas.push(lista);
+        listaVisible = lista.id;
+        actualizarListas();
+    }
+
+    let listaEditada = null; // null = se está creando una nueva
+    function abrirModalLista(lista) {
+        listaEditada = lista;
+        $('#tituloModalLista').text(lista ? 'Cambiar nombre' : 'Nueva lista');
+        $('#inputLista').val(lista ? lista.nombre : '');
+        $('#errorLista').text('');
+        modal('#modalLista').show();
+    }
+    $('#btnNuevaLista').on('click', () => abrirModalLista(null));
+    $('#btnRenombrar').on('click', () => abrirModalLista(listas.find(l => l.id === listaVisible)));
+    $('#modalLista').on('shown.bs.modal', () => $('#inputLista').trigger('focus'));
+    $('#formLista').on('submit', function (e) {
+        e.preventDefault();
+        const nombre = $('#inputLista').val().trim();
+        const error = revisarNombre(nombre, listaEditada?.id);
+        $('#errorLista').text(error);
+        if (error) return;
+        if (listaEditada) {
+            listaEditada.nombre = nombre;
+            actualizarListas();
+        } else {
+            crearLista(nombre, []);
+        }
+        modal('#modalLista').hide();
+    });
+
+    $('#btnBorrarLista').on('click', function () {
+        $('#tituloBorrar').text(`¿Borrar "${listas.find(l => l.id === listaVisible).nombre}"?`);
+        modal('#modalBorrar').show();
+    });
+    $('#btnConfirmarBorrar').on('click', function () {
+        listas = listas.filter(l => l.id !== listaVisible);
+        listaVisible = 'favoritos';
+        actualizarListas();
+        modal('#modalBorrar').hide();
+    });
+
+    let trackAgregar = null; // se fija al abrir, por si la canción cambia mientras eliges
+    function mostrarOpciones() {
+        $('#opcionesListas').empty().append(listas.length
+            ? listas.map(l => $('<label class="form-check d-block py-1 text-break">').append(
+                $('<input type="checkbox" class="form-check-input">').attr('data-lista', l.id).prop('checked', tiene(l.canciones, trackAgregar)),
+                $('<span class="form-check-label">').text(l.nombre)))
+            : $('<p class="suave small mb-0">').text('Todavía no tienes listas. Crea la primera aquí abajo.'));
+    }
+    $('#btnAgregar').on('click', function () {
+        if (!trackActual) return;
+        trackAgregar = trackActual;
+        $('#cancionAgregar').text(`${trackAgregar.titulo} - ${trackAgregar.artista}`);
+        $('#inputAgregarNueva').val('');
+        $('#errorAgregar').text('');
+        mostrarOpciones();
+        modal('#modalAgregar').show();
+    });
+    $('#opcionesListas').on('change', 'input', function () {
+        alternar(listas.find(l => l.id === $(this).attr('data-lista')).canciones, trackAgregar);
+    });
+    $('#formAgregarNueva').on('submit', function (e) {
+        e.preventDefault();
+        const nombre = $('#inputAgregarNueva').val().trim();
+        const error = revisarNombre(nombre);
+        $('#errorAgregar').text(error);
+        if (error) return;
+        crearLista(nombre, [trackAgregar]);
+        $('#inputAgregarNueva').val('');
+        mostrarOpciones();
+    });
+
+    // ----------------- LETRAS -----------------
+    $('#btnLetra').on('click', function () {
+        if (!trackActual) return;
+        let { titulo, artista } = trackActual;
+        if (esSC(trackActual)) { // allí suele venir "Artista - Canción (Official Video)"
+            const partes = titulo.split(' - ');
+            if (partes.length > 1) [artista, titulo] = [partes[0], partes.slice(1).join(' - ')];
+            titulo = titulo.replace(/\s*[([](official|video|audio|lyric|prod|letra)[^)\]]*[)\]]/gi, '').trim();
+        }
+        $('#letraTitulo').text(titulo);
+        $('#letraArtista').text(artista);
+        $('#letraContenido').text('Buscando letra...');
+        bootstrap.Modal.getOrCreateInstance('#modalLetras').show();
+
+        if (peticionLetra) peticionLetra.abort();
+        const peticion = peticionLetra = $.ajax({
+            url: `https://api.lyrics.ovh/v1/${encodeURIComponent(artista)}/${encodeURIComponent(titulo)}`,
+            dataType: 'json', timeout: 15000
+        });
+        peticion.done(function (r) {
+            if (peticion === peticionLetra) $('#letraContenido').text((r.lyrics || '').trim() || 'No encontramos la letra de esta canción.');
+        }).fail(function () {
+            if (peticion === peticionLetra) $('#letraContenido').text('No encontramos la letra de esta canción.');
+        });
+    });
+
+    mostrarPerfil();
+    mostrarListas();
+    abrirVista('completas');
+    cargarPortada();
+});
 </script>
 
 </body>
