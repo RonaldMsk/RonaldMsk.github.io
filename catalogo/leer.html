@@ -7,12 +7,15 @@
 <script src="canciones.js"></script>
 <script>
 // Sin parámetros: rehace el catálogo. Con ?ampliar=150: revisa 150 cuentas nuevas y solo suma canciones.
+// Con ?nuevas=1: lee solo las listas agregadas a listas.json que aún no se han leído, y suma sus canciones.
 const VISITAS_MINIMAS = 1000;
 const TOPE_POR_CUENTA = 100; // para que una sola cuenta no llene el catálogo
 const A_LA_VEZ = 4;      // subirlo hace que SoundCloud limite la red por un rato
 const PAUSA = 500;       // milisegundos entre lecturas
 const VACIAS_SEGUIDAS = 10; // tantas respuestas vacías seguidas significan que ya nos limitó
 const cuantas = Number(new URLSearchParams(location.search).get('ampliar')) || 0;
+const soloNuevas = new URLSearchParams(location.search).has('nuevas');
+const sumar = soloNuevas || cuantas > 0;
 
 const limpiar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim();
 const sinEmojis = t => String(t || '').replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f\u20e3]/gu, '').replace(/ +/g, ' ').trim();
@@ -62,7 +65,9 @@ const decir = t => { document.getElementById('estado').textContent = t; window.R
     const conocidas = new Map(previas.map(c => [c[4], c]));
 
     let pendientes;
-    if (cuantas) {
+    if (soloNuevas) {
+        pendientes = generos.flatMap(genero => listas[genero].map(perfil => ({ perfil, genero }))).filter(p => !revisadas.has(p.perfil));
+    } else if (cuantas) {
         const porCuenta = new Map(); // cuenta -> { género: canciones }
         for (const c of previas) {
             const g = porCuenta.get(cuentaDe(c)) || {};
@@ -84,7 +89,7 @@ const decir = t => { document.getElementById('estado').textContent = t; window.R
             const p = pendientes.shift(), sonidos = await leer(p.perfil);
             vacias = sonidos.length ? 0 : vacias + 1;
             let buenas = sonidos.filter(sirve);
-            if (cuantas) buenas = buenas.filter(c => conocidas.has(c.id) || esCancion(c)).sort((a, b) => b.playback_count - a.playback_count).slice(0, TOPE_POR_CUENTA);
+            if (p.cuenta && sumar) buenas = buenas.filter(c => conocidas.has(c.id) || esCancion(c)).sort((a, b) => b.playback_count - a.playback_count).slice(0, TOPE_POR_CUENTA);
             if (sonidos.length) leidas.push({ ...p, buenas });
             detalle.unshift(`${buenas.length}/${sonidos.length} ${p.perfil}`);
             decir(`Leídas: ${detalle.length} de ${total}`);
@@ -93,17 +98,17 @@ const decir = t => { document.getElementById('estado').textContent = t; window.R
         }
     }));
     const limitados = vacias >= VACIAS_SEGUIDAS;
-    if (limitados && !cuantas) return decir('SoundCloud nos limitó por ahora. No se cambió nada: espera unas horas y vuelve a intentarlo.');
+    if (limitados && !sumar) return decir('SoundCloud nos limitó por ahora. No se cambió nada: espera unas horas y vuelve a intentarlo.');
 
-    const canciones = new Map(cuantas ? conocidas : []), visitas = new Map();
+    const canciones = new Map(sumar ? conocidas : []), visitas = new Map();
     for (const { perfil, cuenta, genero, buenas } of leidas) {
-        if (cuantas) revisadas.add(perfil);
+        if (sumar || !cuenta) revisadas.add(perfil);
         for (const c of buenas) {
             const previa = conocidas.get(c.id);
             let suyos;
             if (!cuenta) suyos = [genero];
             else if (previa) suyos = previa[3].map(g => generosPrevios[g]);
-            else if (cuantas) suyos = [generoDe(c, genero)];
+            else if (sumar) suyos = [generoDe(c, genero)];
             else continue;
             if (cuenta && !previa) cuentas.add(perfil);
             visitas.set(c.id, c.playback_count);
@@ -114,8 +119,8 @@ const decir = t => { document.getElementById('estado').textContent = t; window.R
                 String(c.artwork_url || c.user?.avatar_url || '').replace('https://i1.sndcdn.com/', '').replace(/-large\..*$/, '')]);
         }
     }
-    // De más a menos escuchadas. Al ampliar, las nuevas van al final hasta la próxima actualización completa
-    const orden = cuantas ? [...canciones.values()] : [...canciones.values()].sort((a, b) => visitas.get(b[4]) - visitas.get(a[4]));
+    // De más a menos escuchadas. Al sumar, las nuevas van al final hasta la próxima actualización completa
+    const orden = sumar ? [...canciones.values()] : [...canciones.values()].sort((a, b) => visitas.get(b[4]) - visitas.get(a[4]));
     const r = await fetch('guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         catalogo: { fecha: new Date().toISOString().slice(0, 10), generos, canciones: orden }, cuentas: [...cuentas].sort(), revisadas: [...revisadas].sort() }) });
     decir(await r.text() + (limitados ? ' SoundCloud nos limitó antes de terminar: espera unas horas para seguir.' : ''));

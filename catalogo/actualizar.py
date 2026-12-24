@@ -1,6 +1,7 @@
 """Mantiene canciones.js, el catálogo que usa la página.
 
     python actualizar.py                 rehace el catálogo (quita lo que ya no existe)
+    python actualizar.py --nuevas        lee solo las listas recién agregadas a listas.json
     python actualizar.py --ampliar 150   revisa 150 cuentas nuevas y suma sus canciones
 
 Abre el navegador y espera a que termine. Con --no-abrir solo muestra la dirección.
@@ -74,9 +75,10 @@ class Servidor(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     opciones = argparse.ArgumentParser(description='Mantiene el catálogo de canciones')
     opciones.add_argument('--ampliar', type=int, default=0, metavar='N', help='revisa N cuentas nuevas y suma sus canciones')
+    opciones.add_argument('--nuevas', action='store_true', help='lee solo las listas que aún no se han leído')
     opciones.add_argument('--no-abrir', action='store_true', help='no abre el navegador')
     op = opciones.parse_args()
-    direccion = ORIGEN + '/' + (f'?ampliar={op.ampliar}' if op.ampliar else '')
+    direccion = ORIGEN + '/' + ('?nuevas=1' if op.nuevas else f'?ampliar={op.ampliar}' if op.ampliar else '')
     servidor = ThreadingHTTPServer(('127.0.0.1', PUERTO), Servidor)
     print(f'Abre {direccion} si no se abre solo. Para detenerlo: Ctrl+C', flush=True)
     if not op.no_abrir:

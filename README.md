@@ -45,10 +45,16 @@ python actualizar.py --ampliar 150
 "cumbia": ["usuario/sets/nombre-de-la-playlist", "perfil-de-un-artista"]
 ```
 
-Después, rehacer el catálogo. También conviene hacerlo una vez al mes para quitar lo que ya no existe:
+Después, leer solo lo nuevo:
 
 ```
 cd catalogo
+python actualizar.py --nuevas
+```
+
+Una vez al mes conviene rehacer todo para quitar lo que ya no existe:
+
+```
 python actualizar.py
 ```
 
