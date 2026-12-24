@@ -8,6 +8,7 @@
 <script>
 // Sin parámetros: rehace el catálogo. Con ?ampliar=150: revisa 150 cuentas nuevas y solo suma canciones.
 const VISITAS_MINIMAS = 1000;
+const TOPE_POR_CUENTA = 100; // para que una sola cuenta no llene el catálogo
 const A_LA_VEZ = 4;      // subirlo hace que SoundCloud limite la red por un rato
 const PAUSA = 500;       // milisegundos entre lecturas
 const VACIAS_SEGUIDAS = 10; // tantas respuestas vacías seguidas significan que ya nos limitó
@@ -82,7 +83,8 @@ const decir = t => { document.getElementById('estado').textContent = t; window.R
         while (pendientes.length && vacias < VACIAS_SEGUIDAS) {
             const p = pendientes.shift(), sonidos = await leer(p.perfil);
             vacias = sonidos.length ? 0 : vacias + 1;
-            const buenas = sonidos.filter(sirve);
+            let buenas = sonidos.filter(sirve);
+            if (cuantas) buenas = buenas.filter(c => conocidas.has(c.id) || esCancion(c)).sort((a, b) => b.playback_count - a.playback_count).slice(0, TOPE_POR_CUENTA);
             if (sonidos.length) leidas.push({ ...p, buenas });
             detalle.unshift(`${buenas.length}/${sonidos.length} ${p.perfil}`);
             decir(`Leídas: ${detalle.length} de ${total}`);
@@ -101,7 +103,7 @@ const decir = t => { document.getElementById('estado').textContent = t; window.R
             let suyos;
             if (!cuenta) suyos = [genero];
             else if (previa) suyos = previa[3].map(g => generosPrevios[g]);
-            else if (cuantas && esCancion(c)) suyos = [generoDe(c, genero)];
+            else if (cuantas) suyos = [generoDe(c, genero)];
             else continue;
             if (cuenta && !previa) cuentas.add(perfil);
             visitas.set(c.id, c.playback_count);

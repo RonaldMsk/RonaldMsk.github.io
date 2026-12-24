@@ -61,6 +61,7 @@ Para un género nuevo hay que agregarlo al final de `listas.json` y también en 
 - Completas: se descartan las de `policy` `SNIP` (30 segundos) y `BLOCK` (no disponibles), y aquellas donde `full_duration` supera a `duration`.
 - Con **1.000 visitas o más** (`playback_count`). Se cambia en `VISITAS_MINIMAS`, en `leer.html`.
 - De 1 a 15 minutos. En las cuentas sueltas, hasta 8 minutos y sin karaokes, pistas, mezclas ni programas.
+- Hasta 100 por cuenta suelta, las más escuchadas (`TOPE_POR_CUENTA`), para que ninguna llene el catálogo.
 
 ### Cuidado con el límite de SoundCloud
 
@@ -83,6 +84,6 @@ Si se lee muy rápido, SoundCloud deja de responder a esa red por un rato: las c
 
 ## Pendiente
 
-- Llegar a unas 10.000 canciones con `--ampliar`, en varias tandas.
+- Seguir ampliando con `--ampliar` si hace falta. Por encima de unas 15.000 canciones, revisar que la página siga abriendo rápido en el celular.
 - Reforzar pasillos, corridos, cristiana y pop, que son los géneros con menos música.
 - Idea: que los visitantes puedan pedir canciones (necesitaría una base de datos, por ejemplo Supabase).
